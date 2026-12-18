@@ -29,9 +29,15 @@ func _ready() -> void:
 	for part in model.find_children("*","MeshInstance3D",true,false):
 		if part.name.begins_with("Tongue") or part.name.begins_with("Canine"):
 			mouth_details.append(part)
+	set_expression(1.0)
 	print("Clips ", player.get_animation_list(), " bones ", skeleton.get_bone_count())
 	player.get_animation("Idle").loop_mode = Animation.LOOP_LINEAR
 	player.play("Idle")
+
+func set_expression(relaxed: float) -> void:
+	gaze.relaxed_jaw = relaxed
+	for part in mouth_details:
+		part.visible = maxf(gaze.sleep,relaxed)<.35
 
 func command(id: int) -> void:
 	posture = id as Pose
@@ -80,8 +86,9 @@ func _process(delta: float) -> void:
 	gaze.roll = move_toward(gaze.roll,(2.88 if posture==Pose.BACK else 1.92) if belly and gaze.low>.97 and gaze.curl<.01 and gaze.sleep<.01 else 0.0,delta*2.8)
 	gaze.curl = move_toward(gaze.curl,1.0 if posture==Pose.CURL and gaze.low>.91 and gaze.roll<.01 else 0.0,delta*1.4)
 	gaze.sleep = move_toward(gaze.sleep,1.0 if sleeping and gaze.low>.93 and gaze.roll<.01 else 0.0,delta*1.8)
-	for part in mouth_details:
-		part.visible = gaze.sleep<.4
+	# Relax the jaw when standing quietly. Leave the existing resting poses intact.
+	var calm := posture==Pose.STAND and state!=Mood.PET and gaze.stride<.05
+	set_expression(lerpf(gaze.relaxed_jaw,1.0 if calm else 0.0,response))
 	var upright := gaze.roll+gaze.curl+gaze.sleep<.01
 	gaze.low = move_toward(gaze.low,1.0 if wants_low or not upright else 0.0,delta*1.35)
 	gaze.sit = move_toward(gaze.sit,1.0-gaze.low if posture==Pose.SIT and upright else 0.0,delta*1.35)

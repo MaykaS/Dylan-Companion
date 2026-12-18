@@ -9,6 +9,7 @@ var low := 0.0
 var curl := 0.0
 var roll := 0.0
 var sleep := 0.0
+var relaxed_jaw := 1.0
 var scratch := 0.0
 var nudge := 0.0
 var clock := 0.0
@@ -55,10 +56,11 @@ func _process_modification() -> void:
 	var expression := Basis(Vector3.BACK,-.45*roll)*Basis(Vector3.UP,2.15*curl+.25*roll)*Basis(Vector3.RIGHT,.32*sleep-.19*nudge)
 	place(head,shoulders+bank*neck,bank*expression*look)
 	var jaw := rig.find_bone("Jaw")
-	if jaw >= 0 and sleep>0:
+	var closure := maxf(sleep, relaxed_jaw)
+	if jaw >= 0 and closure>0:
 		var rest_jaw := rig.get_bone_rest(jaw)
-		var closed := rest_jaw.basis.get_rotation_quaternion()*Quaternion(Vector3.RIGHT,-.26)
-		rig.set_bone_pose_rotation(jaw,rig.get_bone_pose_rotation(jaw).slerp(closed,sleep))
+		var closed := rest_jaw.basis.get_rotation_quaternion()*Quaternion(Vector3.RIGHT,lerpf(-.155,-.26,sleep))
+		rig.set_bone_pose_rotation(jaw,rig.get_bone_pose_rotation(jaw).slerp(closed,closure))
 	for i in 2:
 		limb("Front"+str(i),shoulders,i,true,bank)
 		limb("Rear"+str(i),hips,i,false,bank)

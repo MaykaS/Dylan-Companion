@@ -2,7 +2,7 @@
 
 ![Dylan character study on a transparent background](docs/preview.png)
 
-Dylan takes short walks above the Windows taskbar and settles down between walks. He can curl up like a croissant, sleep stretched out, or raise a front and back leg for belly rubs. Everything runs locally.
+Dylan is a Great Pyrenees with a white ruff, warm tan saddle and dark ear tips. He takes short walks above the Windows taskbar and settles down between walks. He can curl up like a croissant, sleep stretched out, or raise a front and back leg for belly rubs. Everything runs locally.
 
 ### Phase 2 appearance review
 
@@ -10,7 +10,7 @@ Dylan takes short walks above the Windows taskbar and settles down between walks
 | --- | --- | --- |
 | ![Front](docs/appearance/front.png) | ![Profile](docs/appearance/profile.png) | ![Face](docs/appearance/portrait.png) |
 
-[Opposite side](docs/appearance/other-side.png) · [Render notes](MODEL.md#phase-2-appearance-review)
+[Opposite side](docs/appearance/other-side.png) · [Open-mouth expression](docs/appearance/panting.png) · [Render notes](MODEL.md#phase-2-appearance-review)
 
 [Delivery plan](docs/PLAN.md) · [Model pipeline](MODEL.md) · [Report a bug](../../issues/new/choose)
 

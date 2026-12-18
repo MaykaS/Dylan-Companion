@@ -55,10 +55,11 @@ def finish(name,rough):
     return material
 
 matte=finish('Double coat',.89)
-wet=finish('Cornea and lip',.39)
+wet=finish('Cornea and lip',.37)
+wet.node_tree.nodes.get("Principled BSDF").inputs["Specular IOR Level"].default_value=.16
 leather=finish('Rhinarium',.51)
-milk=V((.915,.902,.871))
-sand=V((.674,.488,.319))
+milk=V((.845,.848,.825))
+sand=V((.649,.461,.28))
 umber=V((.24,.124,.064))
 ink=V((.012,.009,.013))
 def sat(t):
@@ -145,34 +146,41 @@ def fixed(obj,name,color,material=matte):
     paint(obj,[color]*len(obj.data.vertices),[{name:1}]*len(obj.data.vertices),material)
 
 parts=[tube('Dylan coat',[(0,y,z,w,h) for y,z,w,h in [
-    (-.327,.462,.038,.063),(-.292,.448,.097,.135),(-.221,.445,.124,.159),
-    (-.132,.441,.131,.155),(-.045,.452,.127,.14),(.056,.469,.106,.112),
-    (.123,.476,.098,.099),(.201,.461,.126,.132),(.266,.458,.112,.118),(.32,.459,.048,.068)]],'y'),
+    (-.327,.462,.038,.063),(-.292,.448,.103,.144),(-.221,.445,.133,.169),
+    (-.132,.441,.141,.164),(-.045,.452,.135,.153),(.056,.469,.12,.131),
+    (.123,.476,.115,.122),(.201,.461,.132,.144),(.266,.458,.112,.118),(.32,.459,.048,.068)]],'y'),
     tube('Ruff',[(0,y,z,w,h) for y,z,w,h in [
     (-.211,.384,.103,.088),(-.234,.479,.134,.119),(-.253,.531,.132,.127),
-    (-.284,.595,.108,.107),(-.311,.661,.082,.089),(-.328,.734,.069,.056)]]),
+    (-.284,.595,.117,.115),(-.311,.661,.096,.094),(-.328,.734,.069,.056)]]),
     tube('Cranium',[(0,y,z,w,h) for y,z,w,h in [
-    (-.378,.607,.045,.055),(-.369,.642,.092,.087),(-.358,.683,.106,.096),
-    (-.355,.724,.104,.101),(-.352,.764,.097,.092),(-.35,.791,.061,.058),(-.35,.807,.015,.024)]]),
+    (-.378,.607,.045,.055),(-.369,.642,.1,.096),(-.358,.683,.113,.105),
+    (-.355,.724,.111,.102),(-.352,.764,.103,.096),(-.35,.791,.071,.066),(-.35,.8,.023,.025)]]),
     tube('Nasal bridge',[(0,y,z,w,h) for y,z,w,h in [
-    (-.571,.671,.032,.024),(-.536,.674,.049,.038),(-.483,.68,.057,.045),
-    (-.449,.691,.061,.049),(-.427,.706,.075,.055),(-.39,.703,.081,.056)]],'y')]
+    (-.575,.664,.036,.028),(-.536,.667,.052,.042),(-.483,.675,.057,.046),
+    (-.449,.687,.057,.047),(-.427,.701,.069,.055),(-.39,.703,.081,.056)]],'y')]
 for s in (-1,1):
-    parts.append(egg('Flew',(s*.025,-.517,.658),(.033,.049,.029)))
-    parts.append(egg('Brow',(s*.05,-.418,.742),(.033,.021,.017)))
-    for pair,rows in [('Front',[(-.22,.03,.023,.028),(-.217,.083,.022,.024),
-        (-.205,.155,.021,.023),(-.185,.236,.027,.033),(-.168,.292,.034,.045),
+    parts.append(egg('Flew',(s*.026,-.514,.651),(.035,.053,.033)))
+    parts.append(egg('Brow',(s*.052,-.424,.74),(.039,.022,.017)))
+    for pair,rows in [('Front',[(-.22,.03,.023,.028),(-.217,.083,.024,.027),
+        (-.205,.155,.024,.025),(-.185,.236,.03,.035),(-.168,.292,.034,.045),
         (-.189,.354,.047,.065),(-.211,.43,.061,.085),(-.199,.515,.052,.063),(-.19,.552,.033,.04)]),
-        ('Rear',[(.237,.033,.021,.024),(.261,.091,.023,.023),(.286,.15,.025,.032),
-        (.24,.211,.029,.041),(.195,.27,.042,.062),(.184,.319,.054,.079),
+        ('Rear',[(.237,.033,.021,.024),(.261,.091,.026,.026),(.286,.15,.029,.035),
+        (.24,.211,.033,.046),(.195,.27,.045,.066),(.184,.319,.059,.082),
         (.218,.418,.063,.101),(.219,.49,.056,.081),(.218,.535,.025,.046)])]:
         x=s*.083
         parts.append(tube(pair,[(x,y,z,w,d) for y,z,w,d in rows]))
         y=rows[0][0]
-        parts.append(egg('Pad',(x,y-.013,.031),(.037,.046,.031)))
+        parts.append(egg('Pad',(x,y-.013,.031),(.041,.049,.031)))
         for toe in (-1,0,1):
-            parts.append(egg('Toe',(x+toe*.021,y-.052+.006*abs(toe),.021),(.015,.025,.02)))
+            parts.append(egg('Toe',(x+toe*.021,y-.052+.006*abs(toe),.021),(.017,.027,.022)))
 body=unify(parts)
+# Carve a shallow orbital recess so the fur does not cover the inner canthus.
+for vertex in body.data.vertices:
+    x,y,z=vertex.co
+    if y<-.404 and z>.69:
+        orbit=exp(-((abs(x)-.051)/.022)**2-((z-.719)/.014)**2)
+        vertex.co.y+=.004*orbit
+body.data.update()
 
 def blend(a,b,t):
     t=fade(t)
@@ -199,16 +207,16 @@ def pigment(p):
     mottle=.007*sin(113*x+61*y)+.006*cos(110*y+37*z)+.003*sin(177*z-37*x)
     if z>.597 and y<-.23:
         # Pale mask, tapering white blaze and smoky rims below the eyes.
-        t=fade((abs(x)-.016-.23*(.8-z)+mottle*.48)/.038)*fade((z-.659)/.104)
+        t=fade((abs(x)-.013-.19*(.8-z)+mottle*.78)/.045)*fade((z-.659)/.107)
         c=mix(milk,sand,t*.86)
-        orbit=exp(-((abs(x)-.052)/.029)**2-((z-.718)/.023)**2-((y+.446)/.036)**2)
+        orbit=exp(-((abs(x)-.051)/.027)**2-((z-.719)/.021)**2-((y+.446)/.036)**2)
         # Soft smoky eye rim and cooler freckling around the lip line.
         fleck=fade((-y-.465)/.059)*fade((.691-z)/.035)
         c=c.lerp(V((.44,.397,.37)),fleck*(.42+.19*sin(622*x+193*z)))
         return c.lerp(V((.134,.081,.059)),orbit*.86)
-    edge=.409+.026*cos(25*y)+.037*sin(13*y+29*x)+mottle
+    edge=.405+.025*cos(25*y)+.031*sin(13*y+29*x)+mottle
     patch=fade((z-edge)/.045)*fade((y+.225+.022*sin(36*z)+mottle)/.096)
-    return milk.lerp(sand,patch*(.82+.08*cos(y*36)+mottle*4))
+    return milk.lerp(sand,patch*(.9+.056*cos(y*36)+mottle*3))
 
 # Guide fields are evaluated in bind space. Neighbouring hairs share a
 # low-frequency wave, with independent lengths and a darker undercoat.
@@ -221,8 +229,9 @@ def guide(p,style):
         crown=fade((z-.664)/.091)
         fall=fade((y-.25)/.16)
         return .048+.054*fade((z-.533)/.122),V((side*.09,-.88+.98*fall-.7*crown+.13*wave,-1+.81*crown)),.36
+    if style=='chin':return .011,V((x*4,.94,-.52)),.45
     if style!='coat':
-        return .021+.013*fade((.75-z)/.08), V((side*.23,.32+.29*wave,-1)),.32
+        return .014+.012*fade((.75-z)/.08), V((side*.23,.32+.29*wave,-1)),.32
     if y<-.398 or (z>.602 and y<-.289):
         cheek=fade((abs(x)-.055)/.034)*fade((.747-z)/.073)
         crown=fade((z-.737)/.058)
@@ -299,7 +308,7 @@ def groom(obj,style):
             w={'Tail'+(str(u) if u else ''):1}
         else:
             w={style:1}
-            color=mix(V((.066,.048,.043)),sand,(z-.66-.13*(y+.35))/.065)
+            color=mix(V((.086,.065,.055)),sand,(z-.647-.23*(y+.35))/.065)
             color=mix(color,umber,fade((y+.36)/.05)*.72)
         colors.append(color)
         weights.append(w)
@@ -320,14 +329,14 @@ def groom(obj,style):
 groom(body,'coat')
 for i,s in enumerate((-1,1)):
     ear=tube('Fold',[(s*x,y,z,w,d) for x,y,z,w,d in [
-        (.147,-.379,.649+.005*s,.006,.012),(.143,-.37,.67+.005*s,.012,.04),
-        (.135,-.347,.725,.021,.057),(.117,-.339,.762,.03,.056),
-        (.091,-.346,.78,.029,.044),(.076,-.349,.775,.017,.025)]])
+        (.126,-.373,.629+.006*s,.006,.012),(.132,-.36,.658+.006*s,.014,.036),
+        (.126,-.353,.715,.024,.059),(.114,-.336,.752,.029,.059),
+        (.091,-.346,.772,.029,.044),(.076,-.349,.775,.017,.025)]])
     smooth(ear,2)
     for point in ear.data.vertices:
         x,y,z=point.co
         fold=exp(-((y+.361-.25*(z-.727))/.016)**2)
-        point.co.x-=s*(.009*fold+.014*fade((.742-z)/.086))
+        point.co.x-=s*(.012*fold+.004*fade((.742-z)/.086))
         point.co.y+=.006*s*fade((.743-z)/.093)
     ear.data.update()
     groom(ear,f'Ear{i}')
@@ -340,34 +349,56 @@ for i,s in enumerate((-1,1)):
         for row in range(29):
             v=row/14-1
             span=(max(0,1-u*u)**.71)
-            dx=.020*u
-            dz=(.0131 if v>0 else .0109)*v*span+.0022*u
+            dx=.0186*u
+            dz=(.0117 if v>0 else .0097)*v*span+.0023*u
             bulge=span*(1-v*v)
-            verts.append((s*(.052+dx),-.448+.008*u-.0046*bulge,.72+dz))
+            verts.append((s*(.052+dx),-.45+.007*u-.0034*bulge,.72+dz))
             r=((dx+.0009)**2+(dz-.001)**2)**.5
-            iris=mix(V((.154,.076,.034)),V((.39,.253,.139)),(.008-dz)/.015)
-            iris=mix(iris,ink,(r-.0105)/.0023)
-            iris=mix(V((.004,.003,.005)),iris,(r-.0073)/.0016)
+            iris=mix(V((.153,.09,.046)),V((.377,.211,.107)),(.006-dz)/.011)
+            iris=mix(iris,ink,(r-.0087)/.0023)
+            iris=mix(V((.004,.003,.005)),iris,(r-.0057)/.0016)
             iris=mix(iris,ink,(abs(v)-.69)/.20)
-            if row in (0,28):iris=umber*.58
-            catch=exp(-((dx+.0042*s)**2+(dz-.0048)**2)/.0000048)
-            palette.append(iris.lerp(V((1,1,.99)),min(1,catch*1.38)))
+            if row in (0,28):iris=umber*.35
+            catch=exp(-((dx+.0042*s)**2+(dz-.0048)**2)/.0000022)
+            palette.append(iris.lerp(V((1,1,.99)),min(1,catch*1.12)))
             if row and col:
                 k=len(verts)-1
                 quad=(k-30,k-1,k,k-29)
                 faces.append(quad if s>0 else quad[::-1])
     lens=surface('Chestnut eye',verts,faces)
     paint(lens,palette,[{eye:1}]*len(verts),wet)
+    # Upper lid shadow and lower waterline, integrated into the blink.
+    for top in (False,True):
+        contour=[]; bands=[]; shade=[]
+        for col in range(33):
+            u=col/16-1
+            h=max(0,1-u*u)**.71
+            for row in range(4):
+                v=row/3
+                dz=(.0117 if top else -.0097)*h+.0023*u
+                dz+=(1 if top else -1)*v*.0052*h
+                contour.append((s*(.052+.0186*u),-.45+.007*u-.0016*sin(pi*v)+.003*v*v,.72+dz))
+                shade.append(mix(ink,V((.39,.305,.241)),v))
+                if col and row:
+                    k=len(contour)-1
+                    f=(k-5,k-1,k,k-4)
+                    bands.append(f if (s>0)==top else f[::-1])
+        lid=surface('Eyelid',contour,bands)
+        paint(lid,shade,[{eye:1}]*len(shade))
     for k in range(3):
         x=.083*s+.019*(k-1)
         fixed(egg('Claw',(x,-.289+abs(k-1)*.005,.013),(.004,.008,.004)),'Front'+str(i)+'3',V((.43,.35,.26)))
-    fixed(egg('Nostril',(.016*s,-.5888,.692),(.009,.0016,.0058)),'Head',V((.001,.001,.002)))
-    fixed(egg('Canine',(.039*s,-.514,.633),(.004,.004,.009)),'Head',milk)
+    naris=egg('Nostril',(.017*s,-.592,.68),(.009,.0028,.0068))
+    for vertex in naris.data.vertices:
+        vertex.co.z+=.21*(s*vertex.co.x-.017)
+        vertex.co.y+=.17*(s*vertex.co.x-.017)
+    fixed(naris,'Head',V((.001,.001,.002)))
+    fixed(egg('Canine',(.039*s,-.514,.625),(.003,.003,.007)),'Head',milk)
     # Muzzle follicles, whiskers and short sensory hairs above the eyes.
     for j in range(6):
         y=-.547+.008*j
-        z=.657+.005*(j%2)+.002*sin(6*j)
-        x=s*(.025+.033*max(0,1-((y+.517)/.049)**2-((z-.658)/.029)**2)**.5)
+        z=.651+.005*(j%2)+.002*sin(6*j)
+        x=s*(.026+.035*max(0,1-((y+.514)/.053)**2-((z-.651)/.033)**2)**.5)
         fixed(egg('Follicle',(x,y,z),(.00092,.00092,.00092)),'Head',V((.32,.25,.20)))
         start=V((x,y,z))
         index=len(strands)
@@ -379,29 +410,39 @@ for i,s in enumerate((-1,1)):
                 skin.append({'Head':1})
                 hues.append(V((.51,.44,.365)))
         tris.extend([(index,index+1,index+2),(index+1,index+3,index+2),(index+2,index+3,index+4)])
-nose=tube('Nose',[(0,-.566,.664,.012,.011),(0,-.571,.68,.032,.022),(0,-.567,.70,.038,.025),(0,-.562,.712,.028,.017)])
-smooth(nose,2)
+nose=tube('Nose',[(0,-.57,.65,.012,.011),(0,-.574,.667,.033,.023),(0,-.57,.688,.038,.025),(0,-.565,.702,.029,.017)])
+smooth(nose,3)
 for v in nose.data.vertices:
     x,y,z=v.co
-    hollow=exp(-((abs(x)-.016)/.009)**2-((z-.691)/.006)**2)
-    v.co.y+=.004*hollow+.0012*exp(-(x/.002)**2)+.00016*cos(910*x)*sin(1110*z)
-paint(nose,[V((.034,.029,.032))*rng.uniform(.69,1.19) for v in nose.data.vertices],
+    hollow=exp(-((abs(x)-.016)/.009)**2-((z-.68)/.006)**2)
+    v.co.y+=.004*hollow+.0012*exp(-(x/.002)**2)+.00028*cos(1490*x)*sin(1350*z)
+paint(nose,[V((.05,.045,.05))*rng.uniform(.6,1.29) for v in nose.data.vertices],
       [{'Head':1}]*len(nose.data.vertices),leather)
 # Jaw and lip taper into the cheek rather than ending at the mouth corner.
 chin=tube('Chin',[(0,y,z,w,h) for y,z,w,h in [
-    (-.535,.605,.016,.006),(-.517,.599,.038,.013),(-.471,.598,.041,.014),
-    (-.435,.61,.046,.017),(-.409,.631,.055,.023),(-.386,.645,.05,.019)]],'y')
-fixed(smooth(chin,2),'Jaw',milk*.89)
+    (-.54,.611,.017,.006),(-.513,.6,.034,.013),(-.471,.602,.041,.016),
+    (-.435,.61,.049,.021),(-.409,.631,.055,.023),(-.386,.645,.05,.019)]],'y')
+smooth(chin,2)
+paint(chin,[milk*(.69+.18*fade((v.co.z-.593)/.02)) for v in chin.data.vertices],[{'Jaw':1}]*len(chin.data.vertices))
+for face in chin.data.loop_triangles:
+    a,b,c=[chin.data.vertices[j] for j in face.vertices]
+    for _ in range(int(face.area*59000+rng.random())):
+        u,v=rng.random(),rng.random()
+        if u+v>1:u,v=1-u,1-v
+        point=a.co*(1-u-v)+b.co*u+c.co*v
+        n=(a.normal*(1-u-v)+b.normal*u+c.normal*v).normalized()
+        if n.z<.2:
+            fibre(point,n,'chin',milk*.79,{'Jaw':1})
 mouth=tube('Mouth',[(0,y,z,w,h) for y,z,w,h in [
     (-.535,.623,.02,.012),(-.518,.625,.041,.018),(-.486,.627,.049,.025),
-    (-.452,.635,.056,.029),(-.427,.644,.061,.024),(-.405,.658,.063,.011),
-    (-.399,.665,.052,.003)]],'y')
+    (-.452,.628,.048,.021),(-.427,.632,.05,.016),(-.405,.641,.055,.006),
+    (-.399,.655,.052,.003)]],'y')
 smooth(mouth,2)
 paint(mouth,[mix(V((.11,.038,.053)),ink,(v.co.z-.609)/.033) for v in mouth.data.vertices],
       [{'Jaw':1}]*len(mouth.data.vertices))
 lip=tube('Lower lip',[(0,y,z,w,h) for y,z,w,h in [
     (-.537,.61,.021,.004),(-.518,.606,.04,.006),(-.471,.61,.045,.007),
-    (-.438,.621,.051,.008),(-.413,.643,.059,.009),(-.401,.654,.054,.005)]],'y')
+    (-.438,.621,.051,.008),(-.413,.638,.057,.009),(-.401,.647,.051,.005)]],'y')
 fixed(smooth(lip,2),'Jaw',V((.057,.037,.042)),wet)
 tongue=tube('Tongue',[(0,-.535,.588,.011,.005),(0,-.541,.596,.026,.011),
     (0,-.537,.613,.027,.015),(0,-.515,.629,.031,.032),(0,-.49,.63,.029,.033)])

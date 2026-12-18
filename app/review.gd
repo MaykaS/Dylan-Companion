@@ -28,7 +28,9 @@ func render() -> void:
 		["three-quarter",.85,.47,.03],
 		["profile",PI/2,0.0,0.0],
 		["other-side",-1.28,-.37,0.0],
+		["panting",.85,.47,.03],
 		["portrait",.37,.13,0.0]]:
+		model.set_expression(0.0 if shot[0]=="panting" else 1.0)
 		var angle: float = shot[1]
 		var close: bool = shot[0]=="portrait"
 		var center := Vector3(0,.668,.366) if close else Vector3(0,.407,.042)
