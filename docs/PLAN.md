@@ -1,39 +1,43 @@
-# Delivery plan
+# Dylan delivery plan
 
-**Goal** — A recognizable, quietly expressive Dylan who can stay present during work without covering the desktop or taking control of other applications.
+**Product goal** — A quiet Windows companion that feels like Dylan even when the user is concentrating. Prioritize his resting habits, affection and individual appearance. Keep the desktop usable and the photos private.
 
-**Current build** — Windows development preview. Test it using the [README](../README.md). No production release is scheduled. Likeness approval and reliable desktop behavior are the release gates.
+## Agreed priorities
 
-## Milestones
+1. Default to 75% of the previous size. A calm routine alternates quiet time, occasional walks and requests for attention. Keep resize, park and pause easy to find.
+2. Review the sit, lie-down, croissant curl, stretched sleep, one-sided belly request and roll onto the back before expanding the trick set. A pause in belly rubs should elicit a gentle paw or nudge. Rump scratches are a favorite.
+3. Use right-click for commands and natural mouse strokes for affection. Next prioritize focus sessions, breaks and meeting quiet mode. Keep toys, tricks, desktop interaction and AI in the backlog.
 
-| Milestone | State | Exit evidence |
+## Milestones and acceptance
+
+| Phase | Status | Delivery and exit test |
 | --- | --- | --- |
-| M1 · Desktop prototype | Implemented, hardware QA open | Compositor and motion tests pass. Manual clicks and mixed-DPI movement verified. |
-| M2 · Individual likeness | Next | Owner approves front, profile, rear and three-quarter comparisons in neutral light. |
-| M3 · Natural movement | Prototyping | Calibrated walk and turns match footage. Sit, rest, sleep, play and recovery blend smoothly. |
-| M4 · Desktop interaction | Planned | Per-app permissions, cancellation and unsaved-work scenarios all pass. |
-| M5 · Optional assistant | Deferred | Opt-in features can be disabled without affecting the offline companion. |
+| 1 · Windows foundation | Implemented, hardware QA open | Transparent, frameless Godot overlay, tray, draggable hit target, click-through, work-area placement, optional contact patches, topmost, size, quality and FPS. Verify real clicks and mixed scaling across monitors. |
+| 2 · Individual likeness | In review | New Blender body, custom coloring, face, feathered tail and 30-bone rig from 15 stills. Validate silhouette from both sides, ear folds, muzzle, expressive eyes, markings and coat under neutral light. Require owner acceptance before calling the model final. |
+| 3A · Rest and affection | Playable prototype | Sit, lie, curl, sprawl, expose belly, roll onto back, wiggle, paw and nudge. Compare pose transitions and timing with real footage. Eliminate sliding, clipping and intersections. |
+| 3B · Movement and personality | Partial | Current procedural walks, turns, head tracking, blinking, breathing, jaw, ears and wagging. Add calibrated walk, trot, run, turns, wake-up stretch, eye tracking and natural variation. Quality gate includes planted paws and consistent scale through transitions. |
+| 4A · Focus and quiet mode | Next feature priority after resting poses | Optional local focus timer, break prompts and manual meeting quiet mode. Add opt-in automatic meeting and full-screen detection. Suppress prompts, movement and attention requests during meetings. |
+| 4B · Play and desktop | Planned | Virtual toys, fetch, tug, give paw, high-five, chase and recall. Detect window borders for safe perching, sitting and walking. Playful window nudges require opt-in. Add short speech bubbles and reactions to productivity events. |
+| 5 · Optional integrations | Planned | Configurable application controls, task management, conversation, natural-language commands and optional voice. Core companion must remain usable offline with integrations disabled. |
 
-## Prioritized work
+## Personality design
 
-| ID | Priority | Owner role | Deliverable and acceptance check | Dependency |
-| --- | --- | --- | --- | --- |
-| DYL-01 | P0 | Windows QA | Verify clicks through gaps, drag capture, tray recovery and taskbar clearance at 100%, 125%, 150% and mixed scaling | Two monitors |
-| DYL-02 | P0 | Character artist | Match head, muzzle length, ear fold, coat boundaries and tail curl to private views. Review matched renders with owner | [Capture checklist](../MODEL.md) |
-| DYL-03 | P1 | Animator | Replace procedural stride with authored steps and foot locks. Compare slow motion for drift, clipping and pivoting | Side and front gait footage, approved rig |
-| DYL-04 | P1 | Runtime | Profile idle, walking and cursor sampling on integrated and discrete graphics. Document frame times and peak memory | DYL-02 |
-| DYL-05 | P1 | UX | Add quiet mode, full-screen suppression and quick hide. Verify recovery without taking focus | DYL-01 |
-| DYL-06 | P2 | Behavior | Add weighted personality, energy and rest decisions. Test bounded state values, cooldowns and reproducible seeded sessions | DYL-03 |
-| DYL-07 | P2 | Release | Build Windows portable package and verify launch, settings, exit and notices on a clean PC | DYL-01 through DYL-05 |
+Keep six editable traits separate from four changing needs. Affection weights pats, proximity and belly requests. Protectiveness influences check-ins. Playfulness favors toys. Curiosity drives glances and investigation. Stubbornness and mischievousness influence harmless antics. None may override quiet mode, user commands or permissions. Energy, happiness, boredom and sleepiness change over time. Score eligible activities with cooldowns and a daily rhythm. Tests should cover bounded state, repeated schedules and long periods with no interruptions. The current implementation uses timed pose choices and does not yet implement the trait simulator.
 
-## Engineering decisions
+## Release backlog
 
-- Keep the Godot window, tray and model binding independent. Replace the character without replacing the application.
-- Short walks use procedural joint rotations. Watch for sliding feet, rigid turns and fixed shadows. These remain prototype limitations.
-- Keep shadows disabled by default. Test transparency on Windows using contrasting colors because texture alpha alone missed an opaque white background.
-- Keep the private capture library outside the repository. Submit only generated renders or sanitized captures in public issues.
-- Keep application control out of the prototype. A future adapter must honor explicit permission, cancellation and normal save prompts.
+| ID | Priority | Role | Acceptance evidence |
+| --- | --- | --- | --- |
+| DYL-01 | P0 | Windows QA | Click through empty pixels, stroke the rump, open the action menu, park, pause and recover the tray at 100%, 125%, 150% and mixed DPI. Record GPU, frame times and memory. |
+| DYL-02 | P0 | Character artist | Match calibrated profiles and head closeups. Compare fur cards, iris, muzzle, teeth, tongue and paw shape at desktop size. See [capture guide](../MODEL.md). |
+| DYL-03 | P0 | Animator | Review field lie-down, raised legs, chin and tail placement, croissant shape, sleep breathing and nudge with owner. Compare slow-motion walk and foot locks with footage. |
+| DYL-04 | P1 | UX | Validate short, cancelable focus sessions, snooze, break deferral and meeting silence with local data. |
+| DYL-05 | P1 | Runtime | Add personality and activity selection with reproducible tests. Budget idle GPU and power use. |
+| DYL-06 | P2 | Desktop | Add per-window geometry, explicit allowlists and user-controlled permissions. Test cancellation, unavailable applications and unsaved documents. |
+| DYL-07 | P2 | Release | Package a portable Windows build and verify startup, offline operation, settings, notices, exit and removal on a clean PC. |
 
-## Review and release
+## Boundaries
 
-Use one issue per reproducible bug or acceptance criterion. Link each change to its milestone, include the test log and identify remaining hardware checks. For visual changes compare the same angles and desktop sizes on light and dark backgrounds. Reopen a milestone if a release gate regresses.
+Only the companion window is controlled today. Separate permissions for moving, opening, minimizing and requesting normal close of explicitly allowed apps. Require confirmation before a close request. Never kill a process, accept save dialogs, discard edits or bypass a refusal. Voice, AI, tasks and calendar access are optional. Keep original photos, videos and unredacted desktop captures out of public issues and commits.
+
+Use one issue per defect or acceptance criterion. Link each change to its milestone. Include test evidence, matched before/after renders and any remaining hardware checks. No release date is committed.

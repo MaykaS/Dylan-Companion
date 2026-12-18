@@ -1,21 +1,27 @@
-# Dylan · Windows desktop companion
+# Dylan � Windows desktop companion
 
-![Dylan development rig on a transparent background](docs/preview.png)
+![Dylan character study on a transparent background](docs/preview.png)
 
-A small 3D dog takes short walks above the Windows taskbar, pauses to watch the pointer and reacts to a pat. Drag him to a quiet spot to keep him there. Everything runs locally.
+Dylan takes short walks above the Windows taskbar and settles down between walks. He can curl up like a croissant, sleep stretched out, or raise a front and back leg for belly rubs. Everything runs locally.
 
-[Delivery plan](docs/PLAN.md) · [Model pipeline](MODEL.md) · [Report a bug](../../issues/new/choose)
+| Sit | Curled sleep | Belly rub |
+| --- | --- | --- |
+| ![Sit](docs/sit.png) | ![Croissant](docs/curl.png) | ![Ask for rubs](docs/belly.png) |
 
-**Phase 1 development preview.** The animated model is an original, simplified Blender stand-in. The proportions, coat blocks and silhouette are provisional. A recognizable, photorealistic reconstruction of Dylan is Phase 2.
+[Delivery plan](docs/PLAN.md) � [Model pipeline](MODEL.md) � [Report a bug](../../issues/new/choose)
+
+**Character study � phases 2 and 3.** The new Blender sculpt and 30-bone rig were built from 15 private reference views. Proportions and colors are estimated. Poses and gait are procedural interpretations pending video comparison. Fine fur, joint deformation and facial fidelity still need work before photorealistic approval.
 
 ## Run after setup
 
 Double-click **Start Dylan.cmd**. The preview starts near the lower right of the selected monitor. It runs locally using the portable Godot editor binary in game mode. No administrator access, startup registration, network service or Blender installation is needed to play.
 
+- **Right-click Dylan** to sit, lie down, curl up, sprawl, ask for belly rubs, roll onto his back or stand. An explicit pose holds until another command. Stand up to resume the routine with walking enabled.
+- **Stroke without pressing a button.** Move back and forth over his body. Rump scratches add a wiggle. When you stop during a belly rub, watch for the raised paw and nudge. Hold the left button to drag instead.
 - Move the pointer near the dog to turn his head. Click him for a brief head tilt and faster wag. Drag his body to park him. Turn **Walk along taskbar** back on from the tray to return him to the bottom edge.
 - Right-click the gold paw in the Windows notification area (possibly under hidden icons). Pause, change topmost mode, resize, move to the next display, cycle 15/30/60 FPS, toggle 2x MSAA, turn on optional contact shadows or quit. Escape exits while the overlay has focus.
 - Screen selection via the menu, scale, topmost, frame cap and antialiasing persist in %APPDATA%\Godot\app_userdata\Dylan Preview\overlay.cfg. Drag position and pause are session-only. Crossing displays on release reanchors to the new work area.
-- The default is 30 FPS. For less GPU work choose 15 FPS, disable smooth edges and reduce size. Pause freezes the character while keeping the overlay responsive.
+- Fresh settings use 75% size and 30 FPS. Existing saved sizes are respected. For less GPU work choose 15 FPS, disable smooth edges and reduce size. Pause freezes the character while keeping the overlay responsive.
 
 ## Fresh Windows x64 checkout
 
@@ -36,24 +42,19 @@ Setup downloads and checks the pinned Godot 4.5.1 archive when absent, then impo
 | app/desktop.gd | Window, global pointer sampling, tray, DPI/work area placement and settings |
 | app/studio.gd and shadow.gdshader | Perspective camera, lighting and translucent contact patches |
 | app/model.tscn | Single GLB binding. See [model workflow](MODEL.md) |
-| app/companion.gd | REST, WATCH and PET states, clip playback and damped response |
+| app/companion.gd | Pose transitions, calm routine, affection and clip playback |
 | app/patrol.gd | Work-area limits, turns, stride timing and randomized pauses |
-| app/gaze.gd | SkeletonModifier3D applied after authored animation |
-| tools/standin.py and preview.blend | Rebuildable development rig and editable source |
+| app/gaze.gd | Skeletal posing, analytic two-link leg IK, gaze, breathing and roll |
+| tools/dylan.py and tools/dylan.blend | Rebuildable development rig and editable source |
 
-The window uses Godot's Windows backend. When the pointer is inside, the app reads rendered alpha at most 20 times per second. Pixels above 0.8 accept interaction. Shadows and empty space pass clicks through. Dragging temporarily retains input. The small viewport bounds readback cost, but fast clicks at a moving boundary can race the sample. Shadows are fixed to the standing pose. Rebind them to foot targets for locomotion.
+The window uses Godot's Windows backend. When the pointer is inside, the app reads rendered alpha at most 20 times per second. Pixels above 0.8 accept interaction. Shadows and empty space pass clicks through. Dragging temporarily retains input. The small viewport bounds readback cost, but fast clicks at a moving boundary can race the sample. Optional contact patches approximate standing foot positions and hide during rest. The rest poses are designed for the custom skeleton.
 
 ## Verification
 
-tests/smoke.ps1 reimports and runs a short real-renderer session using defaults without saving preferences. It briefly shows blue and red windows behind Dylan to verify real desktop transparency. It checks walking, playback, tail motion when available, head rig, pet recovery, transparent corner, solid center, native tray binding, pause, size, FPS and topmost toggling. The captured frame is .tools/test.png. A changed model may require changing the center test point. Run the test in an interactive Windows session.
+tests/smoke.ps1 reimports and runs a short real-renderer session using defaults without saving preferences. It briefly shows blue and red windows behind Dylan to verify real desktop transparency. It checks walking, playback, tail motion when available, head rig, pet recovery, transparent corner, solid center, native tray binding, pause, size, FPS and topmost toggling. The test cycles through seven commands and checks viewport bounds, sleeping, rolling, the nudge envelope and scratch response. Captures go to .tools/test.png and .tools/pose0.png through pose6.png. A changed model may require changing the center test point. Run the test in an interactive Windows session.
 
 Before release, manually check desktop input over a harmless empty window. Click through the corners, between legs and on the shadow. Click the chest, drag past the edge, then release. Check the menu from the overflow tray, reopen after changing settings, and test mixed DPI displays including a monitor left of primary. Inspect light and dark backgrounds for fringes and monitor GPU use while idle. The smoke test does not automate Windows clicks, hot plugging or hardware benchmarks.
 
-## Roadmap and boundaries
+## Scope and roadmap
 
-1. Current preview covers desktop presence, short procedural walks and the asset contract.
-2. Build and validate Dylan from private references using MODEL.md.
-3. Add locomotion, sit, lie, sleep, stretch, play, paw IK, eye motion and blended actions. A separate decision module should score actions using configurable affection, protectiveness, playfulness, curiosity, stubbornness and mischievousness, with energy, happiness, boredom, sleepiness, cooldowns and quiet periods.
-4. Add opt-in window geometry and per-app permissions through an isolated Windows adapter. Keep motion, launch, minimize and ordinary close as separate permissions. Require explicit authorization and user confirmation before requesting close, leave save prompts to the user and never terminate processes or dismiss prompts. This preview controls only its own window.
-5. Optional event providers can later drive reminders, tasks, meeting quiet mode, speech bubbles, chat and voice. Keep core animation usable offline.
-
+See the [phase plan](docs/PLAN.md) for the full original backlog, interview decisions and acceptance tests. Next priorities are owner review of the resting poses, gait calibration and focus sessions with breaks and meeting quiet mode. Window interaction, games, AI and voice are future features. This preview controls only its own window.

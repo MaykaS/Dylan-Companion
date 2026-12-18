@@ -2,7 +2,7 @@
 
 ## Evidence and capture
 
-Keep the eight originals in img/ private and unchanged. Use IMG_20220909_185738.jpg for the standing side outline, IMG_20240827_182613.jpg for the front three-quarter head, ear folds and ruff, IMG_20250312_170904.jpg for the resting forepaws and the March 2026 water scenes for the saddle and tail. The smiling close-up is useful for expression but wide-angle perspective exaggerates the muzzle. Check coat boundaries separately on both sides. Do not infer exact iris color, measurements or gait from these stills.
+Keep all 15 originals in img/ private and unchanged. Use IMG_20220909_185738.jpg for the standing side outline, IMG_20240827_182613.jpg for the front three-quarter head, ear folds and ruff, IMG_20250312_170904.jpg for the resting forepaws and the March 2026 water scenes for the saddle and tail. The seven December views clarify the bridge length, black feathered ear tips, fuller neck ruff and sleeping chin position. The smiling close-up is useful for expression but wide-angle perspective exaggerates the muzzle. Check coat boundaries separately on both sides. Do not infer exact iris color, measurements or gait from these stills.
 
 Collect level, diffuse-daylight front, rear and both profile views in the same standing pose, plus overhead, paws, nose, eyes, ears and tail base. Include a scale and neutral gray card in a matching lighting setup. Record shoulder height, chest circumference, shoulder-to-rump length and muzzle length. Film relaxed walking and trotting from the side, front and rear at 60 fps, plus turns, sit, breathing, blinking, ear responses and a loose wag. Keep ground and all paws visible. Moving, furry surfaces make unaligned photogrammetry unreliable.
 
@@ -15,19 +15,21 @@ Collect level, diffuse-daylight front, rear and both profile views in the same s
 5. Rig root, pelvis, flexible spine, scapulae, neck, head, jaw, ear chains, eyes, tail and four limb chains through paws. Align joint pivots to anatomy. Normalize weights, limit to four influences per vertex, and test deep flexion. Use pole targets, foot locks and IK in Blender, then bake deform bones. Preserve named paw contacts for later runtime IK. Keep a single rest pose and fixed bone lengths across clips.
 6. Match stride timing, stance duration, head counter-motion and tail rhythm to video. Key breathing, ear flicks and eyelid shapes. Bake seamless Idle and optional Pet actions without root travel. Save additional clips separately by name. Check the loop boundary, foot drift, skin collapse and eye clipping.
 
-## Runtime contract and swap
+## Current character and replacement contract
 
-- Keep the preview intact. Export app/assets/dylan.glb from Blender using glTF 2.0 binary, +Y up, skins, materials, embedded textures, normals, tangents, shape keys and sampled actions. Apply object transforms before binding. Exclude camera, lights, control bones and reference planes. The preview faces Blender -Y, Godot +Z. Center the root between the paws on Y=0 in Godot.
-- Use a single Skeleton3D and AnimationPlayer, a Head bone with its pivot at the neck, and an exact Idle clip. Tail is used by the optional motion check. The procedural walking preview uses Front00 through Front12 and Rear00 through Rear12 (side number followed by joint number 0, 1 or 2). Disable walking for rigs without these chains until an authored locomotion clip is available. Pet is optional and blends back after 1.8 seconds. Avoid baking cursor turns into Idle. Match the preview framing (about 0.82 m high) with uniform scene scale only. Recalibrate camera and shadow positions in studio.gd for different physical dimensions.
-- Import with setup.ps1 or the Godot editor. Inspect the skeleton and clip names. Change only the external scene path in app/model.tscn from res://assets/preview.glb to res://assets/dylan.glb. Restart and run tests/smoke.ps1. Restore the preview path to roll back.
-- Compare the final render with matched reference views at full size and desktop size. Verify asymmetric markings, ear folds, muzzle, eyes, tail curl, planted feet, blink closure and natural timing. Obtain owner approval before calling the model Dylan.
+The original temporary model is archived in Git commit db26acb. The new source is [tools/dylan.py](tools/dylan.py) with an editable [Blender file](tools/dylan.blend). The script builds a continuous voxel-remeshed body with a tapered muzzle, asymmetrical vertex-painted saddle, a pale facial blaze, darker ear edges, separate mouth and eyes, swept guard hairs and a chained plume. Colors and geometry are authored from visual inspection. No source images are embedded. The generator does not measure or reconstruct geometry automatically from new photos.
 
-## Regenerating the temporary asset
+- Keep the current asset intact while iterating. Export an alternate GLB with skins, vertex colors, materials, normals and sampled animation. Exclude cameras, lights and control bones. Blender -Y faces forward, Godot +Z faces forward. Use meters, with paws on Y=0 in Godot and approximately 0.81 m to the crown.
+- Keep one Skeleton3D, one AnimationPlayer, a Head pivot and a looping Idle clip. The optional Pet clip blends back after 1.8 seconds. The rig also has Root, Pelvis, Chest, Jaw, Ear0/1, Eye0/1, Tail through Tail4 and sixteen limb bones. Each Front or Rear name ends in side 0 or 1 followed by joint 0 through 3. Preserve the bind positions and orientations for the procedural poses in app/gaze.gd. Use the current rig as the retargeting template. A different skeleton needs retargeting for the custom actions.
+- Keep the tongue and teeth named Tongue and Canine for the sleeping expression. Check vertex color import, shoulder and hip weights, iris orientation, paw contact, lower jaw closure and tail clearance. The custom contact patches are optional.
+- Reimport with setup.ps1 or the Godot editor. Change the external scene path in app/model.tscn to the new GLB. Run tests/smoke.ps1 from an interactive Windows session. Compare matched renders on light and dark backgrounds. Restore res://assets/dylan.glb to roll back.
+- Review the idle and walk beside video before signing off. The current test verifies pose states and rendering. It cannot judge likeness, timing or anatomy.
 
-The editable source is tools/preview.blend. The original generator uses lofted surfaces, skinned tapered strands and PBR materials. It overwrites both preview files, so save hand edits under a different name first. Blender 4.5.9 LTS portable is installed locally under .tools/. For a fresh checkout use Blender 4.5 LTS and adjust the executable path.
+## Regenerating the study
+
+Save hand edits separately. This command overwrites tools/dylan.blend and app/assets/dylan.glb. Use Blender 4.5 LTS and adjust the executable path if needed.
 
 ```powershell
-& .\.tools\blender-4.5.9-windows-x64\blender.exe -b --factory-startup --python-exit-code 1 -P tools/standin.py
+& .\.tools\blender-4.5.9-windows-x64\blender.exe -b --factory-startup --python-exit-code 1 -P tools/dylan.py
 .\tests\smoke.ps1
 ```
-

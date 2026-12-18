@@ -1,44 +1,126 @@
 extends SkeletonModifier3D
-
+# All pose targets are in skeleton space, +Z toward the muzzle.
 var aim := Vector2.ZERO
 var tilt := 0.0
+var stride := 0.0
+var phase := 0.0
+var sit := 0.0
+var low := 0.0
+var curl := 0.0
+var roll := 0.0
+var sleep := 0.0
+var scratch := 0.0
+var nudge := 0.0
+var clock := 0.0
+var rig: Skeleton3D
+var rump_center := Vector3.ZERO
+
+func place(id: int, at: Vector3, rotation: Basis) -> void:
+	var rest := rig.get_bone_global_rest(id)
+	rig.set_bone_global_pose(id,Transform3D(rotation*rest.basis,at))
 
 func _process_modification() -> void:
-	var rig := get_skeleton()
-	if stride > 0:
-		step_legs(rig)
+	rig = get_skeleton()
 	var head := rig.find_bone("Head")
 	if head < 0:
 		return
-	var swivel := Quaternion(Vector3.UP, aim.x)
-	var nod := Quaternion(Vector3.RIGHT, aim.y)
-	var lean := Quaternion(Vector3.BACK, tilt)
-	var pose := rig.get_bone_global_pose(head)
-	pose.basis = Basis(swivel * nod * lean) * pose.basis
-	rig.set_bone_global_pose(head, pose)
+	var pelvis := rig.find_bone("Pelvis")
+	var chest := rig.find_bone("Chest")
+	var look := Basis(Vector3.UP,aim.x)*Basis(Vector3.RIGHT,aim.y)*Basis(Vector3.BACK,tilt)
+	if pelvis < 0 or chest < 0 or rig.find_bone("Tail4") < 0:
+		var pose := rig.get_bone_global_pose(head)
+		pose.basis = look*pose.basis
+		rig.set_bone_global_pose(head,pose)
+		return
+	var sway := stride*sin(TAU*phase)
+	var bob := stride*(.009*cos(2*TAU*phase)-.012)
+	var wiggle := scratch*sin(clock*14.0)
+	var hips := Vector3(.012*sway+.027*wiggle,.461-.319*sit-.318*low+bob,-.208+.111*sit)
+	var shoulders := Vector3(-.009*sway,.457-.012*sit-.298*low+bob,.211-.023*sit)
+	var bank := Basis(Vector3.BACK,roll)
+	var hip_rot := Basis(Vector3.UP,-curl*.94)*Basis(Vector3.RIGHT,-.89*sit)
+	var chest_rot := Basis(Vector3.UP,curl*.95)*Basis(Vector3.RIGHT,-.35*sit+.17*low+.52*sleep)
+	hips.z += .065*curl
+	shoulders.z -= .062*curl
+	hips.x -= .058*curl
+	shoulders.x -= .058*curl
+	rump_center = hips
+	place(pelvis,hips,bank*hip_rot)
+	var breath := 1.0+.019*sin(clock*(1.85-.53*sleep))
+	place(chest,shoulders,bank*chest_rot*Basis.from_scale(Vector3(breath,1,1)))
+	var neck := chest_rot*Vector3(0,.178,.096)
+	neck.y -= .103*sleep+.101*roll/PI
+	neck.z += .023*nudge-.015*sleep
+	neck.x += .032*sleep*(1.0-curl)
+	var expression := Basis(Vector3.BACK,-.45*roll)*Basis(Vector3.UP,2.15*curl+.25*roll)*Basis(Vector3.RIGHT,.32*sleep-.19*nudge)
+	place(head,shoulders+bank*neck,bank*expression*look)
+	var jaw := rig.find_bone("Jaw")
+	if jaw >= 0 and sleep>0:
+		var rest_jaw := rig.get_bone_rest(jaw)
+		var closed := rest_jaw.basis.get_rotation_quaternion()*Quaternion(Vector3.RIGHT,-.26)
+		rig.set_bone_pose_rotation(jaw,rig.get_bone_pose_rotation(jaw).slerp(closed,sleep))
+	for i in 2:
+		limb("Front"+str(i),shoulders,i,true,bank)
+		limb("Rear"+str(i),hips,i,false,bank)
+		var eye := rig.find_bone("Eye"+str(i))
+		if eye >= 0 and sleep>0:
+			var scale_eye := rig.get_bone_pose_scale(eye)
+			scale_eye.y = lerpf(scale_eye.y,.035,sleep)
+			rig.set_bone_pose_scale(eye,scale_eye)
+	var tail := rig.find_bone("Tail")
+	var base := hips+bank*hip_rot*Vector3(0,.049,-.089)
+	var tail_rot := rig.get_bone_global_pose(tail).basis*rig.get_bone_global_rest(tail).basis.inverse()
+	var folded := bank*Basis(Vector3.UP,-.76-1.38*curl)*Basis(Vector3.RIGHT,-1.49)
+	var wag := bank*Basis(Vector3.UP,wiggle*.42)*bank.inverse()*tail_rot
+	place(tail,base,wag.orthonormalized().slerp(folded,clampf(low+sit,0,1)))
 
-var stride := 0.0
-var phase := 0.0
-
-func step_legs(rig: Skeleton3D) -> void:
-	for pair in ["Front","Rear"]:
-		for side in 2:
-			var prefix: String = pair+str(side)
-			var hip := rig.find_bone(prefix+"0")
-			var knee := rig.find_bone(prefix+"1")
-			var ankle := rig.find_bone(prefix+"2")
-			if mini(hip,mini(knee,ankle)) < 0:
-				continue
-			var p := fposmod(phase+side*0.5+(0.25 if pair=="Rear" else 0.0),1.0)
-			var swing := clampf((p-0.6)/0.4,0.0,1.0)
-			var reach := 0.095-0.317*p if p<0.6 else lerpf(-0.095,0.095,smoothstep(0,1,swing))
-			var lift := sin(PI*swing)*0.058
-			var bend := (1 if pair=="Front" else -1)*lift*4.1
-			# Opposing upper/lower rotations shorten the limb on recovery.
-			var angle := -reach/0.39
-			for part in [[hip,angle+bend],[knee,angle-bend],[ankle,0.0]]:
-				var pose := rig.get_bone_global_pose(part[0])
-				var rest := rig.get_bone_global_rest(part[0])
-				pose.basis = Basis(Vector3.RIGHT,part[1]*stride)*rest.basis
-				rig.set_bone_global_pose(part[0],pose)
-
+func limb(prefix: String, origin: Vector3, side: int, front: bool, bank: Basis) -> void:
+	var ids: Array[int] = []
+	var rest: Array[Vector3] = []
+	for k in 4:
+		var id := rig.find_bone(prefix+str(k))
+		if id < 0:
+			return
+		ids.append(id)
+		rest.append(rig.get_bone_global_rest(id).origin)
+	var lateral := 1 if side else -1
+	var start := Vector3(.083*lateral,0,0)
+	var phase_leg := fposmod(phase+side*.5+(.0 if front else .25),1)
+	var swing := clampf((phase_leg-.6)/.4,0,1)
+	var reach := .095-.317*phase_leg if phase_leg<.6 else lerpf(-.095,.095,smoothstep(0,1,swing))
+	var target := rest[2]-origin+Vector3(0,.064*sin(PI*swing),reach)*stride
+	var seated := Vector3(.10*lateral,-.358,.09) if front else Vector3(.126*lateral,-.098,-.019)
+	var prone := Vector3(.108*lateral,-.106,.222) if front else Vector3(.138*lateral,-.102,-.051)
+	if sleep>0:
+		prone = prone.lerp(Vector3(.092*lateral,-.105,.23) if front else Vector3(.205*lateral,-.092,-.23),sleep)
+	if curl>0:
+		prone = prone.lerp(Vector3(.185+.09*lateral,-.109,.036 if front else .056),curl)
+	var rub := smoothstep(.18,1.85,roll)
+	var paw := 1.0 if side else 0.0
+	var asking := Vector3(.106*lateral+.082*paw,-.152-.071*paw,.132 if front else -.102)
+	asking.y -= paw*(.067*nudge+.024*sin(clock*4.5))
+	asking.z += paw*.044*sin(clock*3.7)
+	prone = prone.lerp(asking,rub)
+	target = target.lerp(seated,sit).lerp(prone,low)
+	if front and side and roll<.1:
+		target += Vector3(.014,.108,.064)*nudge
+	# Two-link analytic IK. The knee and elbow bend in opposite directions.
+	var a := rest[1].distance_to(rest[0])
+	var b := rest[2].distance_to(rest[1])
+	var axis := (target-start).normalized()
+	var length := clampf(target.distance_to(start),absf(a-b)+.001,a+b-.0001)
+	var along := (length*length+a*a-b*b)/(2*length)
+	var pole := Vector3(0,0,-1 if front else 1)
+	if not front:
+		pole.x += .9*low*lateral*(1.0-rub)
+	var bend := (pole-axis*pole.dot(axis)).normalized()
+	var mid := start+axis*along+bend*sqrt(maxf(0,a*a-along*along))
+	target = start+axis*length
+	var points := [start,mid,target]
+	for k in 2:
+		var from := (rest[k+1]-rest[k]).normalized()
+		var to: Vector3 = (points[k+1]-points[k]).normalized()
+		place(ids[k],origin+bank*points[k],bank*Basis(Quaternion(from,to)))
+	var ankle := Basis(Vector3.RIGHT,(-1.04 if front else -.88)*low-.74*sit*float(not front))
+	place(ids[2],origin+bank*target,bank*ankle)
+	place(ids[3],origin+bank*(target+ankle*(rest[3]-rest[2])),bank)

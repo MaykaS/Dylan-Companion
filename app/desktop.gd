@@ -10,13 +10,17 @@ var prefs := ConfigFile.new()
 var menu := PopupMenu.new()
 var icon := StatusIndicator.new()
 var screen := 0
-var zoom := 1.0
+var zoom := 0.75
+var actions := PopupMenu.new()
+var stroke := 0.0
+var last_mouse := Vector2i.ZERO
 var dragging := false
 var offset := Vector2i.ZERO
 var press := Vector2i.ZERO
 var sample_in := 0.0
 var paused := false
 var testing := false
+var testing_failed := false
 
 func _ready() -> void:
 	var win := get_window()
@@ -27,7 +31,7 @@ func _ready() -> void:
 	if not testing:
 		prefs.load(FILE)
 	screen = clampi(prefs.get_value("ui","screen",DisplayServer.get_primary_screen()),0,DisplayServer.get_screen_count()-1)
-	zoom = prefs.get_value("ui","size",1.0)
+	zoom = prefs.get_value("ui","size",0.75)
 	win.always_on_top = prefs.get_value("ui","top",true)
 	Engine.max_fps = prefs.get_value("ui","fps",30)
 	win.msaa_3d = prefs.get_value("ui","aa",Viewport.MSAA_2X)
@@ -36,13 +40,19 @@ func _ready() -> void:
 	studio.shadows.visible = prefs.get_value("ui","shadow",false)
 	add_child(studio)
 	add_child(dog)
+	actions.name = "Actions"
+	add_child(actions)
+	actions.prefer_native_menu = true
+	for id in Companion.COMMANDS.size():
+		actions.add_item(Companion.COMMANDS[id],id)
+	actions.id_pressed.connect(command)
 	menu.name = "Controls"
 	add_child(menu)
 	menu.id_pressed.connect(select)
 	menu.prefer_native_menu = true
 	rebuild()
 	icon.icon = preload("res://assets/paw.svg")
-	icon.tooltip = "Dylan - temporary 3D preview"
+	icon.tooltip = "Dylan - character study"
 	icon.menu = ^"../Controls"
 	add_child(icon)
 	print("Tray ", icon.get_node(icon.menu).is_native_menu(), " transparent ", win.transparent)
@@ -76,6 +86,12 @@ func rebuild() -> void:
 	menu.add_separator()
 	menu.add_item("Quit Dylan",7)
 
+func command(id: int) -> void:
+	if paused:
+		select(0)
+	patrol.stop()
+	dog.command(id)
+
 func select(id: int) -> void:
 	var win := get_window()
 	match id:
@@ -95,6 +111,7 @@ func select(id: int) -> void:
 			patrol.enabled = not patrol.enabled
 			patrol.stop()
 			if patrol.enabled:
+				dog.command(0)
 				place()
 				patrol.delay = 0.5
 		9: studio.shadows.visible = not studio.shadows.visible
@@ -122,7 +139,16 @@ func _process(delta: float) -> void:
 		return
 	if not paused and DisplayServer.get_name()!="headless":
 		screen = clampi(screen,0,DisplayServer.get_screen_count()-1)
-		patrol.advance(delta,win,DisplayServer.screen_get_usable_rect(screen))
+		if patrol.enabled and patrol.remaining<=0 and not testing:
+			dog.routine(delta)
+		if dog.settled or dog.posture != Companion.Pose.STAND:
+			patrol.remaining = 0
+			patrol.weight = move_toward(patrol.weight,0,delta*4)
+			patrol.heading = move_toward(patrol.heading,0,delta*2.8)
+		else:
+			patrol.advance(delta,win,DisplayServer.screen_get_usable_rect(screen))
+		studio.contacts.visible = not dog.settled
+		dog.position.y = dog.gaze.low*.038
 		dog.rotation.y = patrol.heading
 		dog.gaze.phase = patrol.phase
 		dog.gaze.stride = patrol.weight
@@ -138,13 +164,38 @@ func _process(delta: float) -> void:
 		var frame := win.get_texture().get_image()
 		if frame and Rect2i(Vector2i.ZERO,frame.get_size()).has_point(local):
 			hit = solid(frame,local)
+	if hit and not paused and not actions.visible and not testing:
+		var distance := mouse.distance_to(last_mouse)
+		if distance < win.size.x*.23:
+			stroke += distance
+		if stroke > win.size.x*.14:
+			patrol.stop()
+			dog.pet(on_rump(local))
+			stroke = 0
+	else:
+		stroke = 0
+	last_mouse = mouse
 	if win.mouse_passthrough == hit:
 		win.mouse_passthrough = not hit
 
 func solid(frame: Image, pixel: Vector2i) -> bool:
 	return frame.get_pixelv(pixel).a > 0.8
 
+func on_rump(pixel: Vector2i) -> bool:
+	var rig := dog.gaze.get_skeleton()
+	var idx := rig.find_bone("Pelvis")
+	if idx < 0 or dog.gaze.roll>0.3:
+		return false
+	var pos := rig.to_global(dog.gaze.rump_center)
+	var center := get_viewport().get_camera_3d().unproject_position(pos)
+	return center.distance_to(Vector2(pixel)) < get_window().size.y*.155
+
 func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+		patrol.stop()
+		actions.position = DisplayServer.mouse_get_position()
+		actions.popup()
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		var mouse := DisplayServer.mouse_get_position()
 		if event.pressed:
@@ -153,7 +204,7 @@ func _input(event: InputEvent) -> void:
 			offset = mouse-get_window().position
 		elif dragging:
 			if press.distance_to(mouse)<6 and not paused:
-				dog.pet()
+				dog.pet(on_rump(mouse-get_window().position))
 			else:
 				patrol.enabled = false
 				rebuild.call_deferred()
@@ -192,7 +243,7 @@ func smoke() -> void:
 		select(5)
 		assert(Engine.max_fps == 60)
 		select(2)
-		assert(zoom == 0.75)
+		assert(zoom == 0.5)
 		select(0)
 		assert(paused)
 		select(0)
@@ -209,7 +260,11 @@ func smoke() -> void:
 		await RenderingServer.frame_post_draw
 		var walk := get_window().get_texture().get_image()
 		walk.save_png(ProjectSettings.globalize_path("res://").path_join("../.tools/walk.png"))
-	print("PASS preview")
+	if DisplayServer.get_name() != "headless":
+		if not testing_failed:
+			await check_poses()
+	if not testing_failed:
+		print("PASS preview")
 	get_tree().quit()
 
 
@@ -217,6 +272,7 @@ func smoke() -> void:
 
 # Test Windows composition, independently of the viewport texture alpha.
 func check_compositor() -> void:
+	testing_failed = true
 	var win := get_window()
 	win.gui_embed_subwindows = false
 	var card := Window.new()
@@ -244,5 +300,43 @@ func check_compositor() -> void:
 		assert(absf(sample.r-color.r)<0.07 and absf(sample.b-color.b)<0.07)
 		assert(absf(center.g-color.g)>0.1 or absf(center.b-color.b)>0.1)
 	card.queue_free()
+	testing_failed = false
 
 
+
+
+func check_poses() -> void:
+	testing_failed = true
+	select(3)
+	select(3)
+	Engine.max_fps = 30
+	patrol.enabled = false
+	for id in [4,3,2,5,6,1,0]:
+		actions.id_pressed.emit(id)
+		await get_tree().create_timer(2.6).timeout
+		assert(dog.posture==id)
+		assert(dog.gaze.sit+dog.gaze.low<=1.001)
+		if id==3 or id==4:
+			assert(dog.gaze.sleep>.99 and dog.mouth_details.size()>=1)
+		if id==6:
+			assert(dog.gaze.roll>2.8)
+		await RenderingServer.frame_post_draw
+		var frame := get_window().get_texture().get_image()
+		var bounds := frame.get_used_rect()
+		print(Companion.COMMANDS[id]," ",bounds)
+		frame.save_png(ProjectSettings.globalize_path("res://").path_join("../.tools/pose%d.png"%id))
+		assert(bounds.size.x>frame.get_width()*.2 and bounds.position.y>0 and bounds.end.y<frame.get_height())
+		if id==5:
+			dog.pet()
+			var peak := 0.0
+			var start := dog.elapsed
+			while dog.elapsed-start<2.3:
+				await get_tree().process_frame
+				peak = maxf(peak,dog.gaze.nudge)
+			print("Nudge peak ",peak)
+			assert(peak>.75 and dog.gaze.nudge<.05)
+
+	dog.pet(true)
+	await get_tree().create_timer(.5).timeout
+	assert(dog.gaze.scratch>.8)
+	testing_failed = false

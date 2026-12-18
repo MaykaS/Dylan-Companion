@@ -1,9 +1,11 @@
 extends Node3D
 
 var shadows := Node3D.new()
+var contacts := Node3D.new()
 
 func _ready() -> void:
 	add_child(shadows)
+	shadows.add_child(contacts)
 	var camera := Camera3D.new()
 	add_child(camera)
 	camera.fov = 24
@@ -20,7 +22,7 @@ func _ready() -> void:
 	env.background_color = Color(0,0,0,0)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color.WHITE
-	env.ambient_light_energy = 0.32
+	env.ambient_light_energy = 0.365
 	camera.environment = env
 	shadow(Vector3.ZERO, Vector2(0.52,1.04), 0.3)
 	for x in [-0.087,0.087]:
@@ -37,7 +39,7 @@ func shadow(at: Vector3, size: Vector2, density: float) -> void:
 	mat.shader = preload("res://shadow.gdshader")
 	mat.set_shader_parameter("density", density)
 	patch.material_override = mat
-	shadows.add_child(patch)
+	contacts.add_child(patch)
 
 
 

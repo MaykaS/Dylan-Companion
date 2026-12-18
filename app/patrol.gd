@@ -4,7 +4,7 @@ extends RefCounted
 const STRIDE := 0.317
 const PERIOD := 0.82
 var enabled := true
-var delay := 4.0
+var delay := 12.0
 var direction := -1
 var remaining := 0.0
 var phase := 0.0
@@ -15,7 +15,7 @@ var turning := 0.0
 
 func stop() -> void:
 	remaining = 0.0
-	delay = randf_range(8, 21)
+	delay = randf_range(27, 56)
 
 func advance(dt: float, win: Window, area: Rect2i) -> void:
 	var pixels := win.size.y / 1.14
