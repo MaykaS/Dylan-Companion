@@ -33,3 +33,17 @@ Save hand edits separately. This command overwrites tools/dylan.blend and app/as
 & .\.tools\blender-4.5.9-windows-x64\blender.exe -b --factory-startup --python-exit-code 1 -P tools/dylan.py
 .\tests\smoke.ps1
 ```
+
+## Phase 2 appearance review
+
+Use all 15 private references together. The standing views inform the pale legs, warm saddle and chest outline. Sofa and sunset profiles inform the neck volume, ear folds and dark fringe. The forward-facing outdoor portraits inform the white blaze, dark eye contour, whisker roots, nose and open smile. Light and perspective vary across the images. Colors and proportions are visual estimates.
+
+The groom uses short tapered strands on the muzzle, forehead and legs. Longer segmented strips bend into locks over the ruff, flanks, breeches and white plume. Shared direction fields produce waves. Root and tip shading add depth without a hair simulation. The exported mesh has 299,744 triangles, up from 178,658, and the GLB grew from 9.4 to 20.0 MB. Profile the full coat on integrated graphics before release.
+
+After setup, run the following from the repository root to reproduce the review images.
+
+```powershell
+& .\.tools\Godot_v4.5.1-stable_win64_console.exe --path app --resolution 64x64 --script res://review.gd
+```
+
+Godot renders the actual imported mesh and studio lighting into a transparent 1440 by 1280 viewport, then reduces it to 720 by 640. The five PNGs are written to .tools/. The small live overlay has less detail. The guide curves and painted markings are approximations, especially at the eyes, lip line and ear edges. Compare the full silhouette and portrait with the references before approving the character. Resting motion remains on hold pending review.

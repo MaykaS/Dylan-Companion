@@ -1,16 +1,20 @@
-# Dylan � Windows desktop companion
+# Dylan · Windows desktop companion
 
 ![Dylan character study on a transparent background](docs/preview.png)
 
 Dylan takes short walks above the Windows taskbar and settles down between walks. He can curl up like a croissant, sleep stretched out, or raise a front and back leg for belly rubs. Everything runs locally.
 
-| Sit | Curled sleep | Belly rub |
+### Phase 2 appearance review
+
+| Front | Side | Face |
 | --- | --- | --- |
-| ![Sit](docs/sit.png) | ![Croissant](docs/curl.png) | ![Ask for rubs](docs/belly.png) |
+| ![Front](docs/appearance/front.png) | ![Profile](docs/appearance/profile.png) | ![Face](docs/appearance/portrait.png) |
 
-[Delivery plan](docs/PLAN.md) � [Model pipeline](MODEL.md) � [Report a bug](../../issues/new/choose)
+[Opposite side](docs/appearance/other-side.png) · [Render notes](MODEL.md#phase-2-appearance-review)
 
-**Character study � phases 2 and 3.** The new Blender sculpt and 30-bone rig were built from 15 private reference views. Proportions and colors are estimated. Poses and gait are procedural interpretations pending video comparison. Fine fur, joint deformation and facial fidelity still need work before photorealistic approval.
+[Delivery plan](docs/PLAN.md) · [Model pipeline](MODEL.md) · [Report a bug](../../issues/new/choose)
+
+**Character study · awaiting likeness review.** The new Blender sculpt and 30-bone rig were built from 15 private reference views. Proportions and colors are estimated. Poses and gait are procedural interpretations pending video comparison. Fine fur, joint deformation and facial fidelity still need work before photorealistic approval.
 
 ## Run after setup
 

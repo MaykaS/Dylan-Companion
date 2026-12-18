@@ -1,0 +1,48 @@
+extends SceneTree
+# Reproducible transparent stills from the game renderer. Run with --script res://review.gd.
+const Studio = preload("res://studio.gd")
+const Companion = preload("res://companion.gd")
+
+func _initialize() -> void:
+	render.call_deferred()
+
+func render() -> void:
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(1440,1280)
+	viewport.transparent_bg = true
+	viewport.msaa_3d = Viewport.MSAA_4X
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(viewport)
+	var studio := Studio.new()
+	viewport.add_child(studio)
+	studio.shadows.visible = false
+	var model := Companion.new()
+	viewport.add_child(model)
+	model.set_process(false)
+	model.player.seek(0.75,true)
+	model.player.pause()
+	var camera := viewport.get_camera_3d()
+	var out := ProjectSettings.globalize_path("res://../.tools/")
+	for shot in [
+		["front",0.0,0.0,0.0],
+		["three-quarter",.85,.47,.03],
+		["profile",PI/2,0.0,0.0],
+		["other-side",-1.28,-.37,0.0],
+		["portrait",.37,.13,0.0]]:
+		var angle: float = shot[1]
+		var close: bool = shot[0]=="portrait"
+		var center := Vector3(0,.668,.366) if close else Vector3(0,.407,.042)
+		camera.fov = 12 if close else 24
+		camera.position = center+Vector3(sin(angle),.05 if close else .105,cos(angle))*(1.93 if close else 2.65)
+		camera.look_at(center)
+		model.gaze.aim = Vector2(shot[2],shot[3])
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var frame := viewport.get_texture().get_image()
+		frame.resize(720,640,Image.INTERPOLATE_LANCZOS)
+		var bounds := frame.get_used_rect()
+		print(shot[0]," ",bounds)
+		if frame.save_png(out+shot[0]+".png") != OK or frame.get_pixel(0,0).a != 0:
+			quit(1)
+			return
+	quit()
