@@ -26,7 +26,15 @@ func _ready() -> void:
 	player = model.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
 	var skeleton := model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	skeleton.add_child(gaze)
+	var eye_surface := ShaderMaterial.new()
+	eye_surface.shader = preload("res://eye.gdshader")
+	var fibres := ShaderMaterial.new()
+	fibres.shader = preload("res://coat.gdshader")
 	for part in model.find_children("*","MeshInstance3D",true,false):
+		if part.name.begins_with("Brown eye"):
+			part.material_override = eye_surface
+		elif part.name == "Guard hairs":
+			part.material_override = fibres
 		if part.name.begins_with("Tongue") or part.name.begins_with("Canine"):
 			mouth_details.append(part)
 	set_expression(1.0)

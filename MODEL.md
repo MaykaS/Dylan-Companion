@@ -40,7 +40,11 @@ The owner identified Dylan as a Great Pyrenees. His profile guides the broad upp
 
 Use all 15 private references together. The standing views inform the pale legs, warm saddle and chest outline. Sofa and sunset profiles inform the neck volume, ear folds and dark fringe. The forward-facing outdoor portraits inform the white blaze, dark eye contour, whisker roots, nose and open smile. Light and perspective vary across the images. Colors and proportions are visual estimates.
 
-The groom uses short tapered strands on the muzzle, forehead and legs. Longer segmented strips bend into locks over the ruff, flanks, breeches and white plume. Shared direction fields produce waves. Root and tip shading add depth without a hair simulation. The exported mesh has 317,284 triangles and the GLB is 21.1 MB. Profile the full coat on integrated graphics before release.
+The groom uses short tapered strands on the muzzle, forehead and legs. Longer segmented strips bend into locks over the ruff, flanks, breeches and white plume. Shared direction fields produce waves. Root and tip shading add depth without a hair simulation. The exported mesh has 441,711 triangles and the GLB is 30.7 MB. Profile the full coat on integrated graphics before release.
+
+The muzzle, brows and toes use a 4.1 mm voxel grid in model space. The nose has recessed nares and a textured surface. Each eye uses a curved iris with a dark limbal ring, shaped lids and a separate Godot material for the reflection. The forelegs narrow above and below the wrist, with a longer slope from hock to hind paw. Four digits on each foot carry individual nails.
+
+Keep the mesh names **Brown eye** (and suffixed copies) and **Guard hairs** for the materials assigned in app/companion.gd. Each long body lock uses a separate UV strip for fine highlights. Short filaments and the approved tail have constant UVs. The generator resets the random sequence at the plume so changing the coat elsewhere leaves the tail unchanged. The 30 joints, bind matrices and 90 animation channels match the prior revision.
 
 After setup, run the following from the repository root to reproduce the review images.
 
@@ -48,4 +52,4 @@ After setup, run the following from the repository root to reproduce the review 
 & .\.tools\Godot_v4.5.1-stable_win64_console.exe --path app --resolution 64x64 --script res://review.gd
 ```
 
-Godot renders the actual imported mesh and studio lighting into a transparent 1440 by 1280 viewport, then reduces it to 720 by 640. The six PNGs are written to .tools/. The small live overlay has less detail. The guide curves and painted markings are approximations, especially at the eyes, lip line and ear edges. Compare the full silhouette and portrait with the references before approving the character. Resting motion remains on hold pending review.
+Godot renders the actual imported mesh and studio lighting into a transparent 1440 by 1280 viewport, then reduces it to 720 by 640. The seven PNGs are written to .tools/. The small live overlay has less detail. The guide curves and painted markings are approximations, especially at the eyes, lip line and ear edges. Compare the full silhouette and portrait with the references before approving the character. Resting motion remains on hold pending review.
