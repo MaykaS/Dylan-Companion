@@ -17,7 +17,7 @@
 | 3A · Rest and affection | Transition review | Sit, lie, curl, sprawl, expose belly, roll onto back, wiggle, paw and nudge. Staged settling, continuous breathing and a single paw reach are implemented. Check timing against video and review the transition between curl and sprawl. Eliminate sliding, clipping and intersections. |
 | 3B · Movement and personality | In review | Four-beat walk, diagonal run, stepped turns, waking stretch and weighted activities. Validate against footage, refine eye tracking and tune paw contact. Quality gate includes planted paws and consistent scale through transitions. |
 | 3C · Individual habits | In review | Verify rump presentation, belly requests, dreams, yawning, shaking, quiet guard behavior, greetings and learned preferences. See [decision rules](../README.md#how-he-decides). |
-| 4A · Focus and quiet mode | Next feature priority after resting poses | Optional local focus timer, break prompts and manual meeting quiet mode. Add opt-in automatic meeting and full-screen detection. Suppress prompts, movement and attention requests during meetings. |
+| 4A · Focus and quiet mode | In review | [Focus timers and breaks](../README.md#phase-4a--working-with-dylan), manual meeting silence and optional local detection. Verify real calls, screen sharing and full-screen apps on target devices. |
 | 4B · Play and desktop | Planned | Give paw, high-five, chase and recall. Detect window borders for safe perching, sitting and walking. Playful window nudges require opt-in. Add short speech bubbles and reactions to productivity events. |
 | 5 · Optional integrations | Planned | Configurable application controls, task management, conversation, natural-language commands and optional voice. Core companion must remain usable offline with integrations disabled. |
 
@@ -25,7 +25,7 @@
 
 Affection affects the response to petting and the chance of a belly request. Protectiveness favors sitting watch. Playfulness and curiosity encourage walks. Curiosity also changes how near the pointer must be to attract attention. Stubbornness lengthens quiet rests. Mischievousness favors belly requests within the cooldown.
 
-Energy, happiness, boredom and sleepiness affect choices. Automatic choices exclude the last activity and never include a run. User commands take priority. Settings and defaults are in the [README](../README.md#phase-3b-movement-and-personality). Phase 3C adds manual quiet companionship and a mouse activity heuristic. Meeting detection and focus timers remain in Phase 4A.
+Energy, happiness, boredom and sleepiness affect choices. Automatic choices exclude the last activity and never include a run. User commands take priority. Settings and defaults are in the [README](../README.md#phase-3b-movement-and-personality). Phase 3C adds manual quiet companionship and a mouse activity heuristic. Phase 4A adds explicit focus sessions, optional reminders and meeting silence. Battery level is independent of these decisions.
 
 ## Release backlog
 
@@ -34,7 +34,7 @@ Energy, happiness, boredom and sleepiness affect choices. Automatic choices excl
 | DYL-01 | P0 | Windows QA | Click through empty pixels, stroke the rump, open the action menu, park, pause and recover the tray at 100%, 125%, 150% and mixed DPI. Record GPU, frame times and memory. |
 | DYL-02 | P0 | Character artist | Match calibrated profiles and head closeups. Compare fur cards, iris, muzzle, teeth, tongue and paw shape at desktop size. See [capture guide](../MODEL.md). |
 | DYL-03 | P0 | Animator | Review field lie-down, raised legs, chin and tail placement, croissant shape, sleep breathing and nudge with owner. Compare slow-motion walk and foot locks with footage. |
-| DYL-04 | P1 | UX | Validate short, cancelable focus sessions, snooze, break deferral and meeting silence with local data. |
+| DYL-04 | P1 | UX | Timer and overlay tests cover skip, snooze, cancellation and meeting suspension. Validate detection against real meeting clients and check reminder readability on mixed DPI monitors. |
 | DYL-05 | P1 | Runtime | Add personality and activity selection with reproducible tests. Budget idle GPU and power use. |
 | DYL-06 | P2 | Desktop | Add per-window geometry, explicit allowlists and user-controlled permissions. Test cancellation, unavailable applications and unsaved documents. |
 | DYL-07 | P2 | Release | Package a portable Windows build and verify startup, offline operation, settings, notices, exit and removal on a clean PC. |

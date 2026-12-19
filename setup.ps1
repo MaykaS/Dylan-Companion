@@ -9,3 +9,8 @@ if (!(Test-Path $engine)) {
 }
 & $engine --headless --path app --import
 if ($LASTEXITCODE) { throw 'Import failed' }
+$compiler = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+if (Test-Path $compiler) {
+    & $compiler /nologo /target:winexe /out:.tools\QuietProbe.exe tools\QuietProbe.cs
+    if ($LASTEXITCODE) { Write-Warning 'Optional meeting detection unavailable.' }
+}

@@ -4,6 +4,30 @@
 
 Dylan is a Great Pyrenees with a white ruff, warm tan saddle and dark ear tips. He takes short walks above the Windows taskbar and settles down between walks. He can curl up like a croissant, sleep stretched out, or raise a front and back leg for belly rubs. Everything runs locally.
 
+### Phase 4A · Working with Dylan
+
+Right-click Dylan or the tray paw to start a timer. Hover over the paw to check time remaining. Drag Dylan to keep him beside your work. The **Always on top** setting controls whether he stays above other windows.
+
+![Silent reminder above Dylan](docs/break.png)
+
+| Control | What happens |
+| --- | --- |
+| Focus for 25 or 50 min | Stops roaming. Dylan can sit, lie down, sleep and respond to you. The timer runs even while you read or type without moving the mouse. At the end he offers a 5 or 10 minute break respectively. |
+| Take a break | Starts the break countdown. A silent message marks the end. Starting another focus session is up to you. |
+| Remind me in 5 min / Skip this break | Defer the same offer once per selection or clear it. The prompt fades after 10 seconds. The menu keeps the options until you choose. |
+| Pause timer / End timer | Resume when ready or cancel. The separate tray Pause freezes Dylan and timing together. |
+| Break reminders every 50 min | Optional tray setting. Outside a timer, count time while the pointer has moved within the last 90 seconds. After 50 accumulated minutes, offer a 5 minute break. A new session or dismissal resets this counter. |
+| Quiet while working | Restricts automatic choices to restful poses. Use this without a timer to keep him nearby. |
+| Meeting quiet | Freezes Dylan in place, makes the overlay click-through and suspends reminders and timers. Use the **tray paw** to switch it off. Time resumes where it stopped. He remains visible and can appear in screen shares. |
+
+No sounds, forced breaks or focus-stealing reminder windows. Reminders and automatic detection default off. These preferences persist in overlay.cfg. Active timers, elapsed work time and manual meeting mode reset when Dylan exits.
+
+#### Optional automatic quiet
+
+Enable **Auto quiet for meetings / full screen** in the tray to check every 10 seconds. The local Windows helper checks the Windows presentation and full-screen Direct3D notification states, then matches visible window titles against Zoom Meeting, Meet, Google Meet and selected Microsoft Teams call or meeting patterns. Only a yes/no result returns to Dylan. No titles are stored or transmitted. The helper does not read calendars, audio, keystrokes or battery state.
+
+Title matching can miss localized or background calls or match a window left open. Some borderless full-screen apps do not set the Windows notification state. Use manual meeting mode for certainty. When both modes apply, both must clear before timing resumes. Disable auto quiet in the tray to override a false match.
+
 ### Phase 3C habits and quiet companionship
 
 | Sniff around | Yawn |
@@ -78,7 +102,7 @@ Clone this repository or extract its ZIP first. Use a desktop session with OpenG
 & '.\Start Dylan.cmd'
 ```
 
-Setup downloads and checks the pinned Godot 4.5.1 archive when absent, then imports app/. Alternatively open app/project.godot with Godot 4.5.1, allow imports to finish and press F6 on main.tscn or F5. Run setup again after changing assets. Only app/ is the game project. Keep img/, tools/ and .tools/ out of any distributed build. The private photos are excluded by .gitignore. This source launcher requires Godot. For distribution install matching export templates and create a Windows Desktop x86_64 release preset in the editor, including Godot and third-party notices.
+Setup builds the optional local detection helper from tools/QuietProbe.cs when the Windows .NET Framework C# compiler is present. Without the helper, manual meeting mode and all timers still work. Setup downloads and checks the pinned Godot 4.5.1 archive when absent, then imports app/. Alternatively open app/project.godot with Godot 4.5.1, allow imports to finish and press F6 on main.tscn or F5. Run setup again after changing assets. Only app/ is the game project. Keep img/, tools/ and .tools/ out of any distributed build. The private photos are excluded by .gitignore. This source launcher requires Godot. For distribution install matching export templates and create a Windows Desktop x86_64 release preset in the editor, including Godot and third-party notices.
 
 ## Design
 
@@ -89,6 +113,7 @@ Setup downloads and checks the pinned Godot 4.5.1 archive when absent, then impo
 | app/model.tscn | Single GLB binding. See [model workflow](MODEL.md) |
 | app/companion.gd | Pose transitions, calm routine, affection and clip playback |
 | app/patrol.gd | Work-area limits, turns, acceleration and stride timing |
+| app/work_session.gd and work_controls.gd | Focus and break state, notification display, tray controls and optional local meeting checks |
 | app/habits.gd | Petting preferences, quiet periods, greetings and reaction timing |
 | app/personality.gd | Temperament, changing needs and weighted activity choices |
 | app/gaze.gd | Skeletal posing, analytic two-link leg IK, gaze, breathing and roll |
@@ -100,10 +125,10 @@ The window uses Godot's Windows backend. When the pointer is inside, the app rea
 
 Run py tests/test_appearance.py with Python 3 to verify the eye and coat inputs, all 16 nails and the approved tail vertex positions. This check uses the standard library.
 
-tests/smoke.ps1 reimports and runs a short real-renderer session using defaults without saving preferences. It tests all 49 resting command pairs at 15, 30 and 60 FPS, including two mid-transition interruptions per pair. It also exercises petting memory, sleep and quiet periods, the activity scheduler, walk and run in both directions, plus stretch and run captures in .tools/. It briefly shows blue and red windows behind Dylan to verify real desktop transparency. It checks walking, playback, tail motion when available, head rig, pet recovery, transparent corner, solid center, native tray binding, pause, size, FPS and topmost toggling. The test cycles through seven commands and checks viewport bounds, sleeping, rolling, the nudge envelope and scratch response. Captures go to .tools/test.png and .tools/pose0.png through pose6.png. A changed model may require changing the center test point. Run the test in an interactive Windows session.
+tests/smoke.ps1 reimports and runs a short real-renderer session using defaults without saving preferences. It tests all 49 resting command pairs at 15, 30 and 60 FPS, including two mid-transition interruptions per pair. It checks timer expiry, snooze, cancellation, meeting suspension and a rendered break prompt. Meeting pattern tests use synthetic titles. It also exercises petting memory, sleep and quiet periods, the activity scheduler, walk and run in both directions, plus stretch and run captures in .tools/. It briefly shows blue and red windows behind Dylan to verify real desktop transparency. It checks walking, playback, tail motion when available, head rig, pet recovery, transparent corner, solid center, native tray binding, pause, size, FPS and topmost toggling. The test cycles through seven commands and checks viewport bounds, sleeping, rolling, the nudge envelope and scratch response. Captures go to .tools/test.png and .tools/pose0.png through pose6.png. A changed model may require changing the center test point. Run the test in an interactive Windows session.
 
 Before release, manually check desktop input over a harmless empty window. Click through the corners, between legs and on the shadow. Click the chest, drag past the edge, then release. Check the menu from the overflow tray, reopen after changing settings, and test mixed DPI displays including a monitor left of primary. Inspect light and dark backgrounds for fringes and monitor GPU use while idle. The smoke test does not automate Windows clicks, hot plugging or hardware benchmarks.
 
 ## Scope and roadmap
 
-See the [phase plan](docs/PLAN.md) for the full original backlog, interview decisions and acceptance tests. Next priorities are gait calibration against video and focus sessions with breaks and meeting quiet mode. Window interaction, games, AI and voice are future features. This preview controls only its own window.
+See the [phase plan](docs/PLAN.md) for the full original backlog, interview decisions and acceptance tests. Next priorities are gait calibration against video and feedback on workday timing. Window interaction, games, AI and voice are future features. This preview controls only its own window.

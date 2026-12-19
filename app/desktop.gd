@@ -2,6 +2,9 @@ extends Node3D
 
 const Companion = preload("res://companion.gd")
 const Studio = preload("res://studio.gd")
+const WorkControls = preload("res://work_controls.gd")
+var work := WorkControls.new()
+var in_meeting := false
 const FILE = "user://overlay.cfg"
 var patrol = preload("res://patrol.gd").new()
 var studio := Studio.new()
@@ -33,6 +36,8 @@ func _ready() -> void:
 	testing = "--test" in OS.get_cmdline_user_args()
 	if not testing:
 		prefs.load(FILE)
+		work.session.reminders = prefs.get_value("work","reminders",false)
+		work.session.automatic = prefs.get_value("work","auto",false) and FileAccess.file_exists(WorkControls.PROBE)
 		dog.personality.configure(prefs)
 		dog.habits.load_memory()
 		dog.habits.manual_quiet = prefs.get_value("ui","quiet",false)
@@ -46,11 +51,12 @@ func _ready() -> void:
 	studio.shadows.visible = prefs.get_value("ui","shadow",false)
 	add_child(studio)
 	add_child(dog)
+	add_child(work)
+	work.changed.connect(sync_work)
+	work.status_changed.connect(func(value: String): icon.tooltip = value)
 	actions.name = "Actions"
 	add_child(actions)
 	actions.prefer_native_menu = true
-	for id in Companion.COMMANDS.size():
-		actions.add_item(Companion.COMMANDS[id],id)
 	actions.id_pressed.connect(command)
 	menu.name = "Controls"
 	add_child(menu)
@@ -58,7 +64,7 @@ func _ready() -> void:
 	menu.prefer_native_menu = true
 	rebuild()
 	icon.icon = preload("res://assets/paw.svg")
-	icon.tooltip = "Dylan - character study"
+	work.refresh()
 	icon.menu = ^"../Controls"
 	add_child(icon)
 	print("Tray ", icon.get_node(icon.menu).is_native_menu(), " transparent ", win.transparent)
@@ -75,7 +81,14 @@ func place() -> void:
 	win.position = area.end - win.size - Vector2i(12,4)
 
 func rebuild() -> void:
+	actions.clear()
+	for id in Companion.COMMANDS.size():
+		actions.add_item(Companion.COMMANDS[id],id)
+	actions.add_separator()
+	work.add_controls(actions,false)
 	menu.clear()
+	work.add_controls(menu,true)
+	menu.add_separator()
 	menu.add_item("Resume" if paused else "Pause", 0)
 	menu.add_check_item("Always on top",1)
 	menu.set_item_checked(1,get_window().always_on_top)
@@ -94,7 +107,28 @@ func rebuild() -> void:
 	menu.add_separator()
 	menu.add_item("Quit Dylan",7)
 
+func sync_work() -> void:
+	var session := work.session
+	if session.calm:
+		patrol.stop()
+		nearby = false
+		dog.habits.welcome = 0.
+		if dog.auto_wake>0 and dog.posture==Companion.Pose.BELLY:
+			dog.command(Companion.Pose.DOWN)
+			dog.auto_wake = 60.
+	if session.meeting!=in_meeting:
+		in_meeting = session.meeting
+		dragging = false
+		stroke = 0.
+		dog.process_mode = Node.PROCESS_MODE_DISABLED if paused or in_meeting else Node.PROCESS_MODE_INHERIT
+	rebuild.call_deferred()
+
 func command(id: int) -> void:
+	if id>=WorkControls.Item.SHORT:
+		select(id)
+		return
+	if in_meeting:
+		return
 	if paused:
 		select(0)
 	patrol.stop()
@@ -115,10 +149,17 @@ func command(id: int) -> void:
 
 func select(id: int) -> void:
 	var win := get_window()
+	if id>=WorkControls.Item.SHORT:
+		work.select(id)
+		prefs.set_value("work","reminders",work.session.reminders)
+		prefs.set_value("work","auto",work.session.automatic)
+		if not testing:
+			prefs.save(FILE)
+		return
 	match id:
 		0:
 			paused = not paused
-			dog.process_mode = Node.PROCESS_MODE_DISABLED if paused else Node.PROCESS_MODE_INHERIT
+			dog.process_mode = Node.PROCESS_MODE_DISABLED if paused or in_meeting else Node.PROCESS_MODE_INHERIT
 		1: win.always_on_top = not win.always_on_top
 		2,3:
 			zoom = clampf(zoom + (0.25 if id == 3 else -0.25),0.5,2.0)
@@ -131,7 +172,7 @@ func select(id: int) -> void:
 		8:
 			patrol.enabled = not patrol.enabled
 			patrol.stop()
-			if patrol.enabled:
+			if patrol.enabled and not work.session.calm:
 				dog.command(0)
 				place()
 				patrol.request(false)
@@ -167,11 +208,15 @@ func observe_activity(delta: float, moved: bool) -> void:
 		dog.personality.night = hour>=22 or hour<7
 		dog.habits.save_memory()
 		check_time = 30.
-	dog.habits.observe(delta,moved)
+	dog.habits.observe(delta,moved,work.session.calm)
 
 func _process(delta: float) -> void:
 	var win := get_window()
 	var mouse := DisplayServer.mouse_get_position()
+	work.tick(dog.habits.still<90.,paused)
+	if in_meeting:
+		win.mouse_passthrough = true
+		return
 	if dragging and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		dragging = false
 	if dragging:
@@ -210,6 +255,8 @@ func _process(delta: float) -> void:
 	var hit := false
 	if Rect2i(Vector2i.ZERO,win.size).has_point(local):
 		var frame := win.get_texture().get_image()
+		if work.visible and work.get_rect().has_point(Vector2(local)):
+			frame = null
 		if frame and Rect2i(Vector2i.ZERO,frame.get_size()).has_point(local):
 			hit = solid(frame,local)
 	if hit and not paused and not actions.visible and not testing:
@@ -240,6 +287,8 @@ func on_rump(pixel: Vector2i) -> bool:
 	return center.distance_to(Vector2(pixel)) < get_window().size.y*.155
 
 func _input(event: InputEvent) -> void:
+	if in_meeting:
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 		nearby = false
 		patrol.stop()
@@ -288,6 +337,7 @@ func smoke() -> void:
 		assert(not solid(frame,Vector2i.ZERO) and solid(frame,frame.get_size()/2))
 		assert(menu.is_native_menu() and get_window().transparent)
 		await check_compositor()
+		await check_work()
 		select(1)
 		assert(not get_window().always_on_top)
 		select(1)
@@ -356,6 +406,25 @@ func check_compositor() -> void:
 
 
 
+
+func check_work() -> void:
+	actions.id_pressed.emit(WorkControls.Item.SHORT)
+	await get_tree().process_frame
+	assert(work.session.calm and work.visible and patrol.remaining==0.)
+	work.session.remaining = .1
+	menu.id_pressed.emit(WorkControls.Item.MEETING)
+	await get_tree().create_timer(.25).timeout
+	assert(in_meeting and not work.visible and work.session.remaining==.1)
+	assert(get_window().mouse_passthrough and not dog.can_process())
+	menu.id_pressed.emit(WorkControls.Item.MEETING)
+	await get_tree().create_timer(.3).timeout
+	assert(work.session.stage==WorkControls.Stage.DUE and work.visible and dog.can_process())
+	await RenderingServer.frame_post_draw
+	get_window().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../.tools/break.png"))
+	menu.id_pressed.emit(WorkControls.Item.SKIP)
+	await get_tree().process_frame
+	assert(not work.session.calm and not work.visible)
+	print("PASS work controls")
 
 func check_movement() -> void:
 	testing_failed = true

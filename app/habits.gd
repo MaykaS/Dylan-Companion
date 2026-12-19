@@ -55,12 +55,12 @@ func touch(now: float, area: String, side: float, standing: bool) -> void:
 		present = 4.
 
 # Mouse activity is a local proxy for a work session. No input history.
-func observe(dt: float, moved: bool) -> void:
+func observe(dt: float, moved: bool, focus := false) -> void:
 	if moved and still>=300.:
 		welcome = 3.
 	still = 0. if moved else still+dt
 	work = work+dt if still<90. else 0.
-	var working := manual_quiet or work>=600.
+	var working := focus or manual_quiet or work>=600.
 	if working and not quiet:
 		guard = true
 	quiet = working

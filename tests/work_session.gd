@@ -1,0 +1,51 @@
+extends SceneTree
+const Session = preload("res://work_session.gd")
+const Item = Session.Item
+const Stage = Session.Stage
+
+func _initialize() -> void:
+	var s := Session.new()
+	for length in [Item.SHORT,Item.LONG]:
+		s.select(length)
+		var minutes := 25 if length==Item.SHORT else 50
+		assert(s.remaining==minutes*60 and s.calm)
+		s.advance(10.,false)
+		s.select(Item.PAUSE)
+		s.advance(999.,true)
+		assert(s.remaining==minutes*60-10.)
+		s.select(Item.PAUSE)
+		s.advance(s.remaining-1.,false)
+		s.select(Item.MEETING)
+		s.advance(900.,true)
+		assert(s.remaining==1. and s.meeting)
+		s.detected = true
+		s.select(Item.MEETING)
+		assert(s.meeting)
+		s.detected = false
+		s.advance(1.,false)
+		assert(s.stage==Stage.DUE and s.visible_for==10.)
+		s.advance(60.,true)
+		assert(s.stage==Stage.DUE and s.visible_for==0.)
+		s.select(Item.LATER)
+		s.advance(299.,true)
+		assert(s.stage==Stage.SNOOZE)
+		s.advance(1.,true)
+		s.select(Item.TAKE)
+		assert(s.stage==Stage.BREAK and s.remaining==minutes*12)
+		s.advance(s.remaining,false)
+		assert(s.stage==Stage.IDLE and not s.calm)
+	s.advance(4000.,true)
+	assert(s.stage==Stage.IDLE)
+	s.select(Item.REMIND)
+	s.advance(2999.,true)
+	s.advance(4000.,false)
+	assert(s.stage==Stage.IDLE)
+	s.advance(1.,true)
+	assert(s.stage==Stage.DUE)
+	s.select(Item.SKIP)
+	assert(s.stage==Stage.IDLE and s.worked==0.)
+	s.select(Item.LONG)
+	s.select(Item.CANCEL)
+	assert(s.stage==Stage.IDLE and s.visible_for==0.)
+	print("PASS focus, meetings, reminders, deferral and cancellation")
+	quit()
