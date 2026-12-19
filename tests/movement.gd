@@ -46,6 +46,12 @@ func _initialize() -> void:
 					assert(patrol.weight>=0. and patrol.weight<=1.)
 				assert(abs(window.position.x-start)>200)
 				assert(patrol.remaining==0 and patrol.heading==0 and patrol.weight==0)
+	var trip := Patrol.new()
+	window.position = Vector2i(-300,400)
+	trip.request(false,-1200.)
+	for frame in 450:
+		trip.advance(1./30.,window,area,true)
+	assert(window.position.x==-1200 and trip.remaining==0.)
 	window.free()
 	print("PASS personality and movement")
 	quit()

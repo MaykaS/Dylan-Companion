@@ -16,6 +16,7 @@
 | 2 · Individual likeness | Baseline for Phase 3 | New Blender body, custom coloring, face, feathered tail and 30-bone rig from 15 stills. Validate silhouette from both sides, ear folds, muzzle, expressive eyes, markings and coat under neutral light. Require owner acceptance before calling the model final. |
 | 3A · Rest and affection | Transition review | Sit, lie, curl, sprawl, expose belly, roll onto back, wiggle, paw and nudge. Staged settling, continuous breathing and a single paw reach are implemented. Check timing against video and review the transition between curl and sprawl. Eliminate sliding, clipping and intersections. |
 | 3B · Movement and personality | In review | Four-beat walk, diagonal run, stepped turns, waking stretch and weighted activities. Validate against footage, refine eye tracking and tune paw contact. Quality gate includes planted paws and consistent scale through transitions. |
+| 3C · Individual habits | In review | Verify rump presentation, belly requests, dreams, yawning, shaking, toy delivery, quiet guard behavior, greetings and learned preferences. See [decision rules](../README.md#how-he-decides). |
 | 4A · Focus and quiet mode | Next feature priority after resting poses | Optional local focus timer, break prompts and manual meeting quiet mode. Add opt-in automatic meeting and full-screen detection. Suppress prompts, movement and attention requests during meetings. |
 | 4B · Play and desktop | Planned | Virtual toys, fetch, tug, give paw, high-five, chase and recall. Detect window borders for safe perching, sitting and walking. Playful window nudges require opt-in. Add short speech bubbles and reactions to productivity events. |
 | 5 · Optional integrations | Planned | Configurable application controls, task management, conversation, natural-language commands and optional voice. Core companion must remain usable offline with integrations disabled. |
@@ -24,7 +25,7 @@
 
 Affection affects the response to petting and the chance of a belly request. Protectiveness favors sitting watch. Playfulness and curiosity encourage walks. Curiosity also changes how near the pointer must be to attract attention. Stubbornness lengthens quiet rests. Mischievousness favors belly requests within the cooldown.
 
-Energy, happiness, boredom and sleepiness affect choices. Automatic choices exclude the last activity and never include a run. User commands take priority. Settings and defaults are in the [README](../README.md#phase-3b-movement-and-personality). Meeting detection and quiet mode remain in Phase 4A.
+Energy, happiness, boredom and sleepiness affect choices. Automatic choices exclude the last activity and never include a run. User commands take priority. Settings and defaults are in the [README](../README.md#phase-3b-movement-and-personality). Phase 3C adds manual quiet companionship and a mouse activity heuristic. Meeting detection and focus timers remain in Phase 4A.
 
 ## Release backlog
 

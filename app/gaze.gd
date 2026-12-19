@@ -1,6 +1,15 @@
 extends SkeletonModifier3D
 # All pose targets are in skeleton space, +Z toward the muzzle.
 const Patrol = preload("res://patrol.gd")
+var sniff := 0.
+var paw_side := 1
+var content := 0.
+var lean := 0.
+var dream := 0.
+var yawn := 0.
+var shake := 0.
+var greeting := 0.
+var ball: MeshInstance3D
 var running := false
 var turn := 0.
 var stretch := 0.
@@ -20,6 +29,19 @@ var breath := 0.0
 var clock := 0.0
 var rig: Skeleton3D
 var rump_center := Vector3.ZERO
+
+func attach_ball(parent: Skeleton3D) -> void:
+	ball = MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = .046
+	sphere.height = .092
+	var rubber := StandardMaterial3D.new()
+	rubber.albedo_color = Color("1bbca6")
+	rubber.roughness = .65
+	sphere.material = rubber
+	ball.mesh = sphere
+	ball.visible = false
+	parent.add_child(ball)
 
 func place(id: int, at: Vector3, rotation: Basis) -> void:
 	var rest := rig.get_bone_global_rest(id)
@@ -42,28 +64,38 @@ func _process_modification() -> void:
 	var bounce := .022 if running else .009
 	var bob := stride*(bounce*cos(2*TAU*phase)-.016)
 	var wiggle := scratch*sin(clock*14.0)
+	var ripple := .24*shake*sin(clock*25.)
 	var hips := Vector3(.012*sway+.027*wiggle,.461-.319*sit-.318*low+bob,-.208+.111*sit)
 	var shoulders := Vector3(-.009*sway,.457-.012*sit-.298*low+bob,.211-.023*sit)
+	hips.x += .033*lean
+	shoulders.x += .019*lean
 	shoulders += Vector3(0,-.232,-.062)*stretch
+	shoulders.y -= .126*sniff
 	hips += Vector3(0,-.018,-.044)*stretch
 	var bank := Basis(Vector3.BACK,roll)
 	var hip_rot := Basis(Vector3.UP,-curl*.94)*Basis(Vector3.RIGHT,-.89*sit)
-	var chest_rot := Basis(Vector3.UP,curl*.95)*Basis(Vector3.RIGHT,-.35*sit+.17*low+.52*sleep+.48*stretch)
+	var chest_rot := Basis(Vector3.UP,curl*.95)*Basis(Vector3.RIGHT,-.35*sit+.17*low+.52*sleep+.48*stretch+.55*sniff)
 	hips.z += .065*curl
 	shoulders.z -= .062*curl
 	hips.x -= .058*curl
 	shoulders.x -= .058*curl
 	rump_center = hips
+	hip_rot *= Basis(Vector3.BACK,.15*shake*sin(clock*25.-1.8))
+	chest_rot *= Basis(Vector3.BACK,ripple)
 	place(pelvis,hips,bank*hip_rot)
 	var expansion := 1.0+(.019-.005*sleep)*breath
 	place(chest,shoulders,bank*chest_rot*Basis.from_scale(Vector3(expansion,1.+.009*breath,1)))
 	var neck := chest_rot*Vector3(0,.178,.096)
 	neck.y -= .103*sleep+.101*roll/PI
-	neck.y += .002*breath*(1.-sleep)-.052*stretch-.45*bob
+	neck.y += .002*breath*(1.-sleep)-.052*stretch-.45*bob-.092*sniff
 	neck.z += .031*nudge-.015*sleep
 	neck.x += .032*sleep*(1.0-curl)
 	var expression := Basis(Vector3.BACK,-.45*roll)*Basis(Vector3.UP,2.15*curl+.25*roll)*Basis(Vector3.RIGHT,.32*sleep-.19*nudge)
-	place(head,shoulders+bank*neck,bank*expression*look)
+	var head_basis := bank*expression*look*Basis(Vector3.BACK,1.35*ripple)
+	var head_pos := shoulders+bank*neck
+	place(head,head_pos,head_basis)
+	if ball and ball.visible:
+		ball.position = head_pos+head_basis*Vector3(0,-.039,.249)
 	var jaw := rig.find_bone("Jaw")
 	var closure := maxf(sleep, relaxed_jaw)
 	if jaw >= 0 and closure>0:
@@ -72,20 +104,26 @@ func _process_modification() -> void:
 		var jaw_pose := rig.get_bone_pose_rotation(jaw).slerp(closed,closure)
 		# A small opening for the attentive smile, fading into pant or rest.
 		var opening := .079*smoothstep(.0,.25,closure)*(1.-smoothstep(.25,.75,closure))
+		opening += .32*yawn
 		rig.set_bone_pose_rotation(jaw,jaw_pose*Quaternion(Vector3.RIGHT,opening))
 	for i in 2:
 		limb("Front"+str(i),shoulders,i,true,bank)
 		limb("Rear"+str(i),hips,i,false,bank)
 		var eye := rig.find_bone("Eye"+str(i))
-		if eye >= 0 and sleep>0:
+		var closed_eye := maxf(sleep,maxf(content,.76*yawn))
+		if eye >= 0 and nudge>0. and closed_eye==0.:
+			var opened := rig.get_bone_pose_scale(eye)
+			opened.y *= 1.+.09*nudge
+			rig.set_bone_pose_scale(eye,opened)
+		if eye >= 0 and closed_eye>0:
 			var scale_eye := rig.get_bone_pose_scale(eye)
-			scale_eye.y = lerpf(scale_eye.y,.035,sleep)
+			scale_eye.y = lerpf(scale_eye.y,.035,closed_eye)
 			rig.set_bone_pose_scale(eye,scale_eye)
 	var tail := rig.find_bone("Tail")
 	var base := hips+bank*hip_rot*Vector3(0,.049,-.089)
 	var tail_rot := rig.get_bone_global_pose(tail).basis*rig.get_bone_global_rest(tail).basis.inverse()
 	var folded := bank*Basis(Vector3.UP,-.76-1.38*curl)*Basis(Vector3.RIGHT,-1.49)
-	var wag := bank*Basis(Vector3.UP,wiggle*.42)*bank.inverse()*tail_rot
+	var wag := bank*Basis(Vector3.UP,wiggle*.42+.48*greeting*sin(clock*15.))*bank.inverse()*tail_rot
 	place(tail,base,wag.orthonormalized().slerp(folded,clampf(low+sit,0,1)))
 
 func limb(prefix: String, origin: Vector3, side: int, front: bool, bank: Basis) -> void:
@@ -131,8 +169,11 @@ func limb(prefix: String, origin: Vector3, side: int, front: bool, bank: Basis) 
 		asking.y += paw*.012*breath
 	prone = prone.lerp(asking,rub)
 	target = target.lerp(seated,sit).lerp(prone,low)
-	if front and side and roll<.1:
-		target += Vector3(.014,.108,.064)*nudge
+	if side:
+		target.y += .028*dream*maxf(0.,sin(clock*19.+float(front)*2.))
+		target.z += .019*dream*sin(clock*14.)
+	if front and side==paw_side and roll<.1:
+		target += Vector3(.014*lateral,.108,.064)*nudge
 	# Two-link analytic IK. The knee and elbow bend in opposite directions.
 	var a := rest[1].distance_to(rest[0])
 	var b := rest[2].distance_to(rest[1])

@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Pose = preload("res://rest_motion.gd").Pose
-enum Action { WALK = 7, RUN, STRETCH }
+enum Action { WALK = 7, RUN, STRETCH, SNIFF, TOY, NEAR, SHAKE, YAWN }
 
 # Temperament is stable. Needs evolve only while the overlay is awake.
 var affection := .9
@@ -16,6 +16,7 @@ var happiness := .75
 var boredom := .0
 var sleepiness := .25
 var attention_wait := 180.0
+var night := false
 var previous := -1
 var rng := RandomNumberGenerator.new()
 
@@ -28,7 +29,7 @@ func configure(settings: ConfigFile) -> void:
 func update(dt: float, sleeping: bool, effort: float) -> void:
 	attention_wait = maxf(0.,attention_wait-dt)
 	energy = clampf(energy+dt*(.004 if sleeping else -.0007-.023*effort),0.,1.)
-	sleepiness = clampf(sleepiness+dt*(-.006 if sleeping else .001+.009*effort),0.,1.)
+	sleepiness = clampf(sleepiness+dt*(-.006 if sleeping else .001+float(night)*.0015+.009*effort),0.,1.)
 	boredom = clampf(boredom+dt*(-.006 if sleeping else .002-.06*effort),0.,1.)
 	happiness = move_toward(happiness,.6,dt*.0006)
 
@@ -37,20 +38,22 @@ func pet(rump: bool) -> void:
 	boredom = 0.
 	attention_wait = maxf(attention_wait,300.)
 
-func choose() -> int:
-	# No spontaneous runs. Gate requests separately from movement and sleep.
-	var options := [Pose.SIT,Pose.DOWN,Pose.CURL,Pose.SPRAWL,Pose.BELLY,Action.WALK]
-	var tired := sleepiness+1.-energy
-	var weights := PackedFloat32Array([
-		.55+protectiveness, 1.4, .3+tired, .25+tired,
-		affection*(.3+mischievousness+1.-happiness) if attention_wait<=0 else 0.,
-		energy*(.4+curiosity+playfulness+2.*boredom)
-	])
-	var last := options.find(previous)
-	if last >= 0:
-		weights[last] = 0.
-	previous = options[rng.rand_weighted(weights)]
-	if previous == Pose.BELLY:
+func choose(quiet := false, belly_bias := .33) -> int:
+	# Quiet work and nighttime share a shortlist with no movement or requests.
+	var tired := sleepiness+1.-energy+float(night)*.8
+	var scores := {Pose.SIT:.55+protectiveness, Pose.DOWN:1.4,
+		Pose.CURL:.3+tired, Pose.SPRAWL:.25+tired}
+	if not quiet and not night:
+		scores[Action.WALK] = energy*(.4+curiosity+playfulness+boredom)
+		scores[Action.SNIFF] = curiosity*(.5+boredom)
+		scores[Action.NEAR] = affection*.45
+		if attention_wait<=0:
+			scores[Pose.BELLY] = affection*(.3+mischievousness+1.-happiness+belly_bias)
+			if energy>.55 and boredom>.55:
+				scores[Action.TOY] = playfulness*(1.+boredom)
+	scores.erase(previous)
+	previous = scores.keys()[rng.rand_weighted(PackedFloat32Array(scores.values()))]
+	if previous in [Pose.BELLY,Action.TOY]:
 		attention_wait = 360.
 	return previous
 

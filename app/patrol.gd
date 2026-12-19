@@ -4,6 +4,7 @@ extends RefCounted
 const WALK := .317
 const RUN := .56
 var enabled := true
+var destination := INF
 var pending := false
 var running := false
 var direction := -1
@@ -15,13 +16,15 @@ var x := 0.0
 var turn := 0.0
 var pivot := 0.0
 
-func request(fast: bool) -> void:
+func request(fast: bool, goal := INF) -> void:
 	stop()
+	destination = goal
 	pending = true
 	running = fast
 
 func stop() -> void:
 	pending = false
+	destination = INF
 	remaining = 0.
 
 func advance(dt: float, win: Window, area: Rect2i, ready: bool) -> void:
@@ -29,12 +32,16 @@ func advance(dt: float, win: Window, area: Rect2i, ready: bool) -> void:
 	var left := area.position.x
 	var right := area.end.x - win.size.x
 	var desired := -1 if win.position.x > (left+right)*.5 else 1
+	if pending and is_finite(destination):
+		desired = signi(roundi(destination-win.position.x))
 	if pending and ready and (turn==0. or desired==direction):
 		pending = false
 		x = win.position.x
 		direction = desired
 		var room := x-left if direction<0 else right-x
 		remaining = minf(room,pixels*(3.6 if running else randf_range(1.1,2.1))) if right>left else 0.
+		if is_finite(destination):
+			remaining = minf(room,absf(destination-x)) if right>left else 0.
 		if weight == 0.:
 			phase = 0.
 	var moving := remaining>0. and ready

@@ -4,6 +4,25 @@
 
 Dylan is a Great Pyrenees with a white ruff, warm tan saddle and dark ear tips. He takes short walks above the Windows taskbar and settles down between walks. He can curl up like a croissant, sleep stretched out, or raise a front and back leg for belly rubs. Everything runs locally.
 
+### Phase 3C habits and quiet companionship
+
+| Sniff around | Bring a ball | Yawn |
+| --- | --- | --- |
+| ![Sniff](docs/habits/sniff.png) | ![Ball](docs/habits/ball.png) | ![Yawn](docs/habits/yawn.png) |
+
+Stroke Dylan several times while he stands. He turns his rump toward you after four strokes, or three when rump scratches are a favorite. He leans toward your hand, closes his eyes and wiggles. Try **Ask for belly rubs**, rub his belly, then stop for about 1.2 seconds. He reaches once with his paw and muzzle. Standing, he tilts his head and raises the paw on the pointer side.
+
+Right-click for **Sniff around**, **Bring a ball**, **Settle nearby**, **Shake off** or **Yawn**. Ball delivery and nearby rests use the horizontal pointer position on his current display when the command starts. Dylan stays on his current horizontal path. He holds the ball for about 12 seconds after arrival. Petting him ends the offer. Fetch is still planned.
+
+#### How he decides
+
+* Automatic roaming waits for about 32 idle seconds on startup, then 55–105 eligible seconds between choices. Pausing freezes the simulation. Parking suspends automatic choices. An explicit resting pose lasts until another command.
+* Dylan draws from weighted activities and excludes the previous choice. Higher sleepiness and lower energy favor naps. Curiosity and boredom encourage sniffing and walks. Affection encourages settling nearby. A ball offer requires both energy and boredom above 55%. Ball and belly requests share a six-minute cooldown.
+* A nap begins with a yawn. The first dream twitch comes after about 18 seconds asleep and others follow every 22–46 seconds. Stubbornness gives a default 42% chance of lingering for 25 extra seconds once per automatic nap. He yawns and stretches on waking. An ordinary automatic lie-down can end with a shake.
+* After ten minutes of mouse activity without a 90-second pause, he favors a guard sit at the next free opportunity. Automatic choices are limited to sitting, lying down and sleeping until the mouse has been still for 90 seconds. Use the tray option **Quiet while working** to hold that restriction while reading or typing. Direct commands still work.
+* After five minutes of mouse stillness, movement triggers a brief welcome wag when awake outside manual quiet mode. From 10 PM to 7 AM local time he gets sleepy faster and uses the same restful choices.
+* Battery, charging state, keystrokes, apps, calendar and work hours are not inputs. Mouse movement is an imperfect activity estimate. Only three petting counts persist in %APPDATA%\Godot\app_userdata\Dylan Preview\favorites.cfg. They influence leaning, belly requests and rump presentation. Quit and remove that file to reset those counts. No cursor history is saved.
+
 ### Phase 3B movement and personality
 
 Right-click Dylan for **Walk**, **Run** or **Stretch**. Walk and Run are one trip toward the roomier side of the current screen. He steps into the turn and eases up to speed. Walk uses four beats and Run uses a faster diagonal gait. Stretch lowers his chest and reaches his forepaws forward for about three seconds.
@@ -70,6 +89,7 @@ Setup downloads and checks the pinned Godot 4.5.1 archive when absent, then impo
 | app/model.tscn | Single GLB binding. See [model workflow](MODEL.md) |
 | app/companion.gd | Pose transitions, calm routine, affection and clip playback |
 | app/patrol.gd | Work-area limits, turns, acceleration and stride timing |
+| app/habits.gd | Petting preferences, quiet periods, greetings and reaction timing |
 | app/personality.gd | Temperament, changing needs and weighted activity choices |
 | app/gaze.gd | Skeletal posing, analytic two-link leg IK, gaze, breathing and roll |
 | tools/dylan.py and tools/dylan.blend | Rebuildable development rig and editable source |
@@ -80,7 +100,7 @@ The window uses Godot's Windows backend. When the pointer is inside, the app rea
 
 Run py tests/test_appearance.py with Python 3 to verify the eye and coat inputs, all 16 nails and the approved tail vertex positions. This check uses the standard library.
 
-tests/smoke.ps1 reimports and runs a short real-renderer session using defaults without saving preferences. It tests all 49 resting command pairs at 15, 30 and 60 FPS, including two mid-transition interruptions per pair. It also exercises the activity scheduler, walk and run in both directions, plus stretch and run captures in .tools/. It briefly shows blue and red windows behind Dylan to verify real desktop transparency. It checks walking, playback, tail motion when available, head rig, pet recovery, transparent corner, solid center, native tray binding, pause, size, FPS and topmost toggling. The test cycles through seven commands and checks viewport bounds, sleeping, rolling, the nudge envelope and scratch response. Captures go to .tools/test.png and .tools/pose0.png through pose6.png. A changed model may require changing the center test point. Run the test in an interactive Windows session.
+tests/smoke.ps1 reimports and runs a short real-renderer session using defaults without saving preferences. It tests all 49 resting command pairs at 15, 30 and 60 FPS, including two mid-transition interruptions per pair. It also exercises petting memory, sleep and quiet periods, the activity scheduler, walk and run in both directions, plus stretch and run captures in .tools/. It briefly shows blue and red windows behind Dylan to verify real desktop transparency. It checks walking, playback, tail motion when available, head rig, pet recovery, transparent corner, solid center, native tray binding, pause, size, FPS and topmost toggling. The test cycles through seven commands and checks viewport bounds, sleeping, rolling, the nudge envelope and scratch response. Captures go to .tools/test.png and .tools/pose0.png through pose6.png. A changed model may require changing the center test point. Run the test in an interactive Windows session.
 
 Before release, manually check desktop input over a harmless empty window. Click through the corners, between legs and on the shadow. Click the chest, drag past the edge, then release. Check the menu from the overflow tray, reopen after changing settings, and test mixed DPI displays including a monitor left of primary. Inspect light and dark backgrounds for fringes and monitor GPU use while idle. The smoke test does not automate Windows clicks, hot plugging or hardware benchmarks.
 

@@ -18,6 +18,9 @@ var dragging := false
 var offset := Vector2i.ZERO
 var press := Vector2i.ZERO
 var sample_in := 0.0
+var nearby := false
+var presentation := 0.
+var check_time := 0.
 var paused := false
 var testing := false
 var testing_failed := false
@@ -31,6 +34,8 @@ func _ready() -> void:
 	if not testing:
 		prefs.load(FILE)
 		dog.personality.configure(prefs)
+		dog.habits.load_memory()
+		dog.habits.manual_quiet = prefs.get_value("ui","quiet",false)
 	screen = clampi(prefs.get_value("ui","screen",DisplayServer.get_primary_screen()),0,DisplayServer.get_screen_count()-1)
 	zoom = prefs.get_value("ui","size",0.75)
 	win.always_on_top = prefs.get_value("ui","top",true)
@@ -74,6 +79,8 @@ func rebuild() -> void:
 	menu.add_item("Resume" if paused else "Pause", 0)
 	menu.add_check_item("Always on top",1)
 	menu.set_item_checked(1,get_window().always_on_top)
+	menu.add_check_item("Quiet while working",10)
+	menu.set_item_checked(menu.item_count-1,dog.habits.manual_quiet)
 	menu.add_item("Smaller",2)
 	menu.add_item("Larger",3)
 	menu.add_item("Next monitor / reset position",4)
@@ -92,6 +99,17 @@ func command(id: int) -> void:
 		select(0)
 	patrol.stop()
 	dog.command(id)
+	nearby = id==Companion.Action.NEAR
+	if nearby or id==Companion.Action.TOY:
+		# Move beside the cursor horizontally without covering its target.
+		var win := get_window()
+		var area := DisplayServer.screen_get_usable_rect(screen)
+		var mouse := DisplayServer.mouse_get_position()
+		var goal := win.position.x
+		if area.has_point(mouse):
+			var offset_x := -win.size.x-24 if mouse.x>area.get_center().x else 24
+			goal = clampi(mouse.x+offset_x,area.position.x,area.end.x-win.size.x)
+		patrol.request(false,goal)
 	if id in [Companion.Action.WALK,Companion.Action.RUN]:
 		patrol.request(id == Companion.Action.RUN)
 
@@ -117,10 +135,17 @@ func select(id: int) -> void:
 				dog.command(0)
 				place()
 				patrol.request(false)
+		10:
+			dog.habits.manual_quiet = not dog.habits.manual_quiet
+			if dog.habits.manual_quiet:
+				patrol.stop()
+				nearby = false
+				dog.habits.offer = 0.
 		9: studio.shadows.visible = not studio.shadows.visible
 		7:
 			get_tree().quit()
 			return
+	prefs.set_value("ui","quiet",dog.habits.manual_quiet)
 	prefs.set_value("ui","roam",patrol.enabled)
 	prefs.set_value("ui","shadow",studio.shadows.visible)
 	prefs.set_value("ui","size",zoom)
@@ -132,6 +157,19 @@ func select(id: int) -> void:
 		prefs.save(FILE)
 	rebuild.call_deferred()
 
+func _exit_tree() -> void:
+	if not testing:
+		dog.habits.save_memory()
+
+func observe_activity(delta: float, moved: bool) -> void:
+	check_time -= delta
+	if check_time<=0.:
+		var hour := int(Time.get_time_dict_from_system().hour)
+		dog.personality.night = hour>=22 or hour<7
+		dog.habits.save_memory()
+		check_time = 30.
+	dog.habits.observe(delta,moved)
+
 func _process(delta: float) -> void:
 	var win := get_window()
 	var mouse := DisplayServer.mouse_get_position()
@@ -142,6 +180,14 @@ func _process(delta: float) -> void:
 		return
 	if not paused and DisplayServer.get_name()!="headless":
 		screen = clampi(screen,0,DisplayServer.get_screen_count()-1)
+		if not testing:
+			observe_activity(delta,mouse!=last_mouse)
+		# Keep the ball until arrival, even on a very wide display.
+		if dog.habits.offer>0 and (patrol.pending or patrol.remaining>0):
+			dog.habits.offer = 12.
+		if nearby and not patrol.pending and patrol.remaining<=0 and patrol.turn==0:
+			command(Companion.Pose.DOWN)
+			dog.auto_wake = 50.
 		if patrol.enabled and not testing and not patrol.pending and patrol.remaining<=0:
 			var choice := dog.routine(delta)
 			if choice >= 0:
@@ -153,10 +199,12 @@ func _process(delta: float) -> void:
 		dog.gaze.turn = patrol.pivot*patrol.direction
 		studio.contacts.visible = not dog.settled
 		dog.position.y = dog.gaze.low*.038
-		dog.rotation.y = patrol.heading
+		var inviting: bool = dog.habits.present>0 and not dog.settled and patrol.remaining<=0
+		presentation = move_toward(presentation,float(inviting),delta*.85)
+		dog.rotation.y = patrol.heading-1.86*smoothstep(0.,1.,presentation)
 		dog.gaze.phase = patrol.phase
 		dog.gaze.stride = patrol.weight
-		studio.shadows.rotation.y = patrol.heading
+		studio.shadows.rotation.y = dog.rotation.y
 	var local := mouse-win.position
 	dog.target = Vector2(local)/Vector2(win.size)*2.0-Vector2.ONE
 	sample_in -= delta
@@ -173,6 +221,7 @@ func _process(delta: float) -> void:
 		if distance < win.size.x*.23:
 			stroke += distance
 		if stroke > win.size.x*.14:
+			nearby = false
 			patrol.stop()
 			dog.pet(on_rump(local))
 			stroke = 0
@@ -196,6 +245,7 @@ func on_rump(pixel: Vector2i) -> bool:
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+		nearby = false
 		patrol.stop()
 		actions.position = DisplayServer.mouse_get_position()
 		actions.popup()
@@ -203,6 +253,7 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		var mouse := DisplayServer.mouse_get_position()
 		if event.pressed:
+			nearby = false
 			patrol.stop()
 			press = mouse
 			offset = mouse-get_window().position
