@@ -30,8 +30,9 @@ func render() -> void:
 		["other-side",-1.28,-.37,0.0],
 		["panting",.85,.47,.03],
 		["legs",.66,0.0,0.0],
+		["reference",.0,0.0,.10],
 		["portrait",.37,.13,0.0]]:
-		model.set_expression(0.0 if shot[0]=="panting" else 1.0)
+		model.set_expression(0.0 if shot[0]=="panting" else (.38 if shot[0]=="reference" else 1.0))
 		var angle: float = shot[1]
 		var close: bool = shot[0]=="portrait"
 		var center := Vector3(0,.668,.366) if close else Vector3(0,.407,.042)
@@ -41,6 +42,10 @@ func render() -> void:
 			center = Vector3(0,.144,.183)
 			camera.fov = 15
 			camera.position = center+Vector3(.97,.40,1.29)
+		if shot[0]=="reference":
+			center = Vector3(0,.66,.421)
+			camera.fov = 22
+			camera.position = center+Vector3(0,.05,.89)
 		camera.look_at(center)
 		model.gaze.aim = Vector2(shot[2],shot[3])
 		await process_frame

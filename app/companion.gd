@@ -28,11 +28,28 @@ func _ready() -> void:
 	skeleton.add_child(gaze)
 	var eye_surface := ShaderMaterial.new()
 	eye_surface.shader = preload("res://eye.gdshader")
+	var markings := preload("res://assets/markings.png")
+	eye_surface.set_shader_parameter("markings", markings)
+	var surfaces: Array[ShaderMaterial] = []
+	for index in 4:
+		var surface := ShaderMaterial.new()
+		surface.shader = preload("res://portrait.gdshader")
+		surface.set_shader_parameter("markings", markings)
+		surface.set_shader_parameter("region", index)
+		surfaces.append(surface)
 	var fibres := ShaderMaterial.new()
 	fibres.shader = preload("res://coat.gdshader")
 	for part in model.find_children("*","MeshInstance3D",true,false):
 		if part.name.begins_with("Brown eye"):
 			part.material_override = eye_surface
+		elif part.name.begins_with("Lid margin"):
+			part.material_override = surfaces[3]
+		elif part.name == "Dylan coat":
+			part.material_override = surfaces[0]
+		elif part.name == "Nose":
+			part.material_override = surfaces[1]
+		elif part.name.begins_with("Fold"):
+			part.material_override = surfaces[2]
 		elif part.name == "Guard hairs":
 			part.material_override = fibres
 		if part.name.begins_with("Tongue") or part.name.begins_with("Canine"):

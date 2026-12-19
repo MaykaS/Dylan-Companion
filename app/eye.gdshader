@@ -1,15 +1,18 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
+uniform sampler2D markings : source_color, filter_linear_mipmap, repeat_disable;
 
-// The curved surface carries the painted iris, lid shadow and tear ducts.
-// Reflect a soft sky and window rather than a pinpoint directional light.
 void fragment() {
-	vec3 r = reflect(-VIEW, NORMAL);
-	float sky = smoothstep(0.01, 0.36, r.y) * (1.0 - smoothstep(0.5, 0.86, r.y));
-	vec2 delta = (r.xy - vec2(-0.15,0.26)) * vec2(7.0,16.0);
-	float highlight = exp(-dot(delta,delta));
-	vec3 iris = pow(COLOR.rgb,vec3(0.77));
-	ALBEDO = iris * 0.72;
-	ROUGHNESS = 0.35;
-	EMISSION = iris * 0.46 + vec3(0.067,0.089,0.128)*sky + vec3(.39,.45,.52)*highlight;
+	float x = UV.x-.5;
+	float z = 1.-UV.y;
+	float u = (abs(x)-.052)/.0162;
+	float v = (z-.72+.002*u)/.011;
+	vec2 p = vec2(444.+sign(x)*u*27.,(x<0.?48.:128.)-v*20.);
+	vec3 iris = texture(markings,(p+.5)/512.).rgb;
+	vec3 base = mix(COLOR.rgb,iris,.83);
+	vec3 r = reflect(-VIEW,NORMAL);
+	vec2 delta = (r.xy-vec2(-.15,.26))*vec2(8.,16.);
+	ALBEDO = base*.62;
+	EMISSION = base*.47 + vec3(.10,.12,.15)*exp(-dot(delta,delta));
+	ROUGHNESS = .31;
 }

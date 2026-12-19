@@ -44,6 +44,20 @@ class Appearance(unittest.TestCase):
                     digest.update(pos)
             self.assertEqual(digest.hexdigest(), reference, name)
 
+    def test_portrait_projection(self):
+        for prefix, count in [("Dylan coat", 1), ("Fold", 2), ("Brown eye", 2), ("Nose", 1)]:
+            parts = [m for n, m in self.meshes.items() if n.startswith(prefix)]
+            self.assertEqual(len(parts), count, prefix)
+            for part in parts:
+                attrs = part["attributes"]
+                for channel in ("TEXCOORD_0", "TEXCOORD_1"):
+                    uv = self.doc["accessors"][attrs[channel]]
+                    self.assertEqual(uv["type"], "VEC2")
+                    self.assertEqual(uv["count"], self.doc["accessors"][attrs["POSITION"]]["count"])
+        atlas = ASSET.with_name("markings.png").read_bytes()
+        self.assertEqual(struct.unpack_from(">II", atlas, 16), (512, 512))
+        self.assertFalse(self.doc.get("images"))
+
     def test_material_inputs(self):
         self.assertIn("TEXCOORD_0", self.meshes["Guard hairs"]["attributes"])
         eyes = [m for n, m in self.meshes.items() if n.startswith("Brown eye")]
