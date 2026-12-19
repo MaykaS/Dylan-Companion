@@ -3,6 +3,8 @@ extends Node3D
 const Companion = preload("res://companion.gd")
 const Studio = preload("res://studio.gd")
 const WorkControls = preload("res://work_controls.gd")
+const Perch = preload("res://window_perch.gd")
+var perch := Perch.new()
 const Battery = preload("res://battery.gd")
 var battery := Battery.new()
 var work := WorkControls.new()
@@ -76,6 +78,7 @@ func _ready() -> void:
 		smoke()
 
 func place() -> void:
+	leave_window()
 	patrol.stop()
 	var area := DisplayServer.screen_get_usable_rect(screen)
 	var factor := zoom * maxf(1.0, DisplayServer.screen_get_dpi(screen)/96.0)
@@ -92,9 +95,11 @@ func rebuild() -> void:
 	for id in Companion.COMMANDS.size():
 		actions.add_item(Companion.COMMANDS[id],id)
 	actions.add_separator()
+	perch.add_menu(actions)
 	work.add_controls(actions,false)
 	menu.clear()
 	work.add_controls(menu,true)
+	perch.add_menu(menu)
 	menu.add_check_item("Battery icons",11)
 	menu.set_item_checked(menu.item_count-1,battery.enabled)
 	menu.set_item_disabled(menu.item_count-1,not battery_available())
@@ -120,6 +125,7 @@ func rebuild() -> void:
 func sync_work() -> void:
 	var session := work.session
 	if session.calm:
+		cancel_play()
 		patrol.stop()
 		nearby = false
 		dog.habits.welcome = 0.
@@ -133,7 +139,77 @@ func sync_work() -> void:
 		dog.process_mode = Node.PROCESS_MODE_DISABLED if paused or in_meeting else Node.PROCESS_MODE_INHERIT
 	rebuild.call_deferred()
 
+func leave_window(restore := true) -> void:
+	perch.countdown = 0.
+	if not perch.active:
+		return
+	perch.detach()
+	patrol.stop()
+	if restore:
+		get_window().position = perch.home
+	dog.command(Companion.Pose.STAND)
+	rebuild.call_deferred()
+
+func cancel_play() -> void:
+	perch.countdown = 0.
+	perch.push = 0.
+	if perch.walking:
+		perch.walking = false
+		patrol.stop()
+		dog.command(Companion.Pose.SIT)
+
+func window_action(id: int) -> void:
+	if id==Perch.Item.LEAVE:
+		leave_window()
+		return
+	if paused or in_meeting:
+		return
+	if id==Perch.Item.PICK:
+		patrol.stop()
+		nearby = false
+		perch.countdown = 3.
+		work.flash("Point at a window for 3 seconds",3.)
+		return
+	if not perch.border.has_area() or perch.walking or perch.push>0.:
+		return
+	if work.session.calm or dog.habits.quiet or dog.habits.manual_quiet:
+		work.flash("Quiet mode is on")
+		return
+	if id==Perch.Item.WALK:
+		if perch.border.size.x < get_window().size.x+48:
+			work.flash("Window too narrow for a walk")
+			return
+		perch.walking = true
+		dog.command(Companion.Pose.STAND)
+		patrol.request(false)
+	elif id==Perch.Item.NUDGE:
+		dog.paw_time = 1.1
+		perch.request_nudge()
+
+func track_window(dt: float, mouse: Vector2i, area: Rect2i) -> void:
+	var win := get_window()
+	if perch.countdown>0.:
+		perch.countdown = maxf(0.,perch.countdown-dt)
+		if perch.countdown==0.:
+			perch.attach(mouse,win.position)
+			if perch.active:
+				dog.command(Companion.Pose.SIT)
+				rebuild.call_deferred()
+	if perch.active:
+		if work.session.calm or dog.habits.quiet:
+			cancel_play()
+		if not perch.follow(dt,win,area,patrol):
+			leave_window()
+		elif perch.walking and not patrol.pending and patrol.remaining<=0. and patrol.turn==0.:
+			cancel_play()
+	if perch.message:
+		work.flash(perch.message)
+		perch.message = ""
+
 func command(id: int) -> void:
+	if id>=Perch.Item.PICK:
+		window_action(id)
+		return
 	if id>=WorkControls.Item.SHORT:
 		select(id)
 		return
@@ -141,6 +217,7 @@ func command(id: int) -> void:
 		return
 	if paused:
 		select(0)
+	leave_window()
 	patrol.stop()
 	dog.command(id)
 	nearby = id==Companion.Action.NEAR
@@ -158,6 +235,9 @@ func command(id: int) -> void:
 		patrol.request(id == Companion.Action.RUN)
 
 func select(id: int) -> void:
+	if id>=Perch.Item.PICK:
+		window_action(id)
+		return
 	var win := get_window()
 	if id>=WorkControls.Item.SHORT:
 		work.select(id)
@@ -168,6 +248,7 @@ func select(id: int) -> void:
 		return
 	match id:
 		0:
+			cancel_play()
 			paused = not paused
 			dog.process_mode = Node.PROCESS_MODE_DISABLED if paused or in_meeting else Node.PROCESS_MODE_INHERIT
 		1: win.always_on_top = not win.always_on_top
@@ -180,6 +261,7 @@ func select(id: int) -> void:
 		5: Engine.max_fps = {15:30,30:60,60:15}.get(Engine.max_fps,30)
 		6: win.msaa_3d = Viewport.MSAA_DISABLED if win.msaa_3d else Viewport.MSAA_2X
 		8:
+			leave_window()
 			patrol.enabled = not patrol.enabled
 			patrol.stop()
 			if patrol.enabled and not work.session.calm:
@@ -192,6 +274,7 @@ func select(id: int) -> void:
 		10:
 			dog.habits.manual_quiet = not dog.habits.manual_quiet
 			if dog.habits.manual_quiet:
+				cancel_play()
 				patrol.stop()
 				nearby = false
 		9: studio.shadows.visible = not studio.shadows.visible
@@ -211,6 +294,7 @@ func select(id: int) -> void:
 	rebuild.call_deferred()
 
 func _exit_tree() -> void:
+	perch.detach()
 	if not testing:
 		dog.habits.save_memory()
 
@@ -247,22 +331,27 @@ func _process(delta: float) -> void:
 	if dragging and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		dragging = false
 	if dragging:
-		win.position = mouse-offset
+		if press.distance_to(mouse)>=6:
+			leave_window(false)
+		if not perch.active:
+			win.position = mouse-offset
 		return
 	if not paused and DisplayServer.get_name()!="headless":
 		screen = clampi(screen,0,DisplayServer.get_screen_count()-1)
 		if not testing:
 			observe_activity(delta,mouse!=last_mouse)
+		var area := DisplayServer.screen_get_usable_rect(screen)
+		track_window(delta,mouse,area)
 		if nearby and not patrol.pending and patrol.remaining<=0 and patrol.turn==0:
 			command(Companion.Pose.DOWN)
 			dog.auto_wake = 50.
-		if patrol.enabled and not testing and not patrol.pending and patrol.remaining<=0:
+		if patrol.enabled and not testing and not perch.active and perch.countdown<=0 and not patrol.pending and patrol.remaining<=0:
 			var choice := dog.routine(delta)
 			if choice >= 0:
 				command(choice)
 				if dog.posture != Companion.Pose.STAND:
 					dog.auto_wake = dog.personality.duration(choice)
-		patrol.advance(delta,win,DisplayServer.screen_get_usable_rect(screen),not dog.settled)
+		patrol.advance(delta,win,perch.border if perch.active else area,not dog.settled)
 		dog.gaze.running = patrol.running
 		dog.gaze.turn = patrol.pivot*patrol.direction
 		studio.contacts.visible = not dog.settled
@@ -319,6 +408,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 		nearby = false
+		cancel_play()
 		patrol.stop()
 		actions.position = DisplayServer.mouse_get_position()
 		actions.popup()

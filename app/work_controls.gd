@@ -83,6 +83,11 @@ func tick(active: bool, suspended: bool) -> void:
 		refresh()
 	visible = not suspended and not session.meeting and session.visible_for>0.
 
+func flash(message: String, seconds := 4.) -> void:
+	session.notice = message
+	session.visible_for = seconds
+	refresh()
+
 func refresh() -> void:
 	text = session.notice
 	visible = not session.meeting and session.visible_for>0.

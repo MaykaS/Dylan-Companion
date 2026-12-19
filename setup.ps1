@@ -11,7 +11,7 @@ if (!(Test-Path $engine)) {
 if ($LASTEXITCODE) { throw 'Import failed' }
 $compiler = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 if (Test-Path $compiler) {
-    foreach ($helper in 'QuietProbe','BatteryProbe') {
+    foreach ($helper in 'QuietProbe','BatteryProbe','WindowBridge') {
         & $compiler /nologo /target:winexe "/out:.tools\$helper.exe" "tools\$helper.cs"
         if ($LASTEXITCODE) { Write-Warning "Optional $helper unavailable." }
     }

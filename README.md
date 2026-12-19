@@ -4,6 +4,22 @@
 
 Dylan is a Great Pyrenees with a white ruff, warm tan saddle and dark ear tips. He takes short walks above the Windows taskbar and settles down between walks. He can curl up like a croissant, sleep stretched out, or raise a front and back leg for belly rubs. Everything runs locally.
 
+### Phase 4B · Sitting on windows
+
+1. Restore a normal application window on Dylan's monitor. Leave about one Dylan-height of room above the title bar. Keep the window within the work area.
+2. Right-click Dylan or the tray paw and choose **Sit on a window...**. Point inside the chosen window before the three seconds expire. No click is needed. Keep the pointer there until Dylan sits.
+3. Dylan follows the top edge when the window moves or resizes. Right-click him or the paw for the commands below.
+
+| Command | What it does |
+| --- | --- |
+| Walk along this window | One short walk toward the roomier end of the top edge. He turns back and sits again. Allow at least 48 pixels of walking room beyond the overlay width. |
+| Nudge this window once | One paw gesture and a horizontal shift of up to 8 pixels, then back. Each nudge requires a fresh selection. It requests no resizing, activation or change in stacking order. |
+| Leave window | Returns Dylan to his previous desktop position. Dragging him off parks him where you release him. Other regular pose or movement commands also end the perch. |
+
+Window play is manual. Automatic roaming stops while perched. Focus, quiet work and meetings block border walks and nudges. A meeting freezes the overlay until tracking resumes. A paused companion can resume through the tray. If the window closes, minimizes, maximizes or no longer fits, Dylan leaves it on the next active check.
+
+The helper watches one selected window by handle, thread and process, without reading its title or contents. It rejects owned dialogs, tool windows and unsupported frames. A nudge is refused when there is insufficient room or the frame changes before the push. If another program or the user changes the window during a nudge, Dylan yields instead of forcing the old position. Some applications restrict external movement or use custom frames. Windows can also be hidden behind other apps, so use a visible, unobstructed top edge. **Always on top** helps Dylan stay visible.
+
 ### Battery icons
 
 ![Simulated low charge with a raised paw](docs/low-power.png)
@@ -118,7 +134,7 @@ Clone this repository or extract its ZIP first. Use a desktop session with OpenG
 & '.\Start Dylan.cmd'
 ```
 
-Setup builds the optional helpers from tools/QuietProbe.cs and tools/BatteryProbe.cs when the Windows .NET Framework C# compiler is present. Without the helper, manual meeting mode and all timers still work. Setup downloads and checks the pinned Godot 4.5.1 archive when absent, then imports app/. Alternatively open app/project.godot with Godot 4.5.1, allow imports to finish and press F6 on main.tscn or F5. Run setup again after changing assets. Only app/ is the game project. Keep img/, tools/ and .tools/ out of any distributed build. The private photos are excluded by .gitignore. This source launcher requires Godot. For distribution install matching export templates and create a Windows Desktop x86_64 release preset in the editor, including Godot and third-party notices.
+Setup builds the optional helpers from tools/QuietProbe.cs, tools/BatteryProbe.cs and tools/WindowBridge.cs when the Windows .NET Framework C# compiler is present. Without the helper, manual meeting mode and all timers still work. Setup downloads and checks the pinned Godot 4.5.1 archive when absent, then imports app/. Alternatively open app/project.godot with Godot 4.5.1, allow imports to finish and press F6 on main.tscn or F5. Run setup again after changing assets. Only app/ is the game project. Keep img/, tools/ and .tools/ out of any distributed build. The private photos are excluded by .gitignore. This source launcher requires Godot. For distribution install matching export templates and create a Windows Desktop x86_64 release preset in the editor, including Godot and third-party notices.
 
 ## Design
 
@@ -128,6 +144,7 @@ Setup builds the optional helpers from tools/QuietProbe.cs and tools/BatteryProb
 | app/studio.gd and shadow.gdshader | Perspective camera, lighting and translucent contact patches |
 | app/model.tscn | Single GLB binding. See [model workflow](MODEL.md) |
 | app/companion.gd | Pose transitions, calm routine, affection and clip playback |
+| app/window_perch.gd and tools/WindowBridge.cs | Per-window selection, frame tracking and one-shot nudge |
 | app/patrol.gd | Work-area limits, turns, acceleration and stride timing |
 | app/work_session.gd and work_controls.gd | Focus and break state, notification display, tray controls and optional local meeting checks |
 | app/habits.gd | Petting preferences, quiet periods, greetings and reaction timing |
@@ -143,8 +160,10 @@ Run py tests/test_appearance.py with Python 3 to verify the eye and coat inputs,
 
 tests/smoke.ps1 reimports and runs a short real-renderer session using defaults without saving preferences. It tests all 49 resting command pairs at 15, 30 and 60 FPS, including two mid-transition interruptions per pair. It checks timer expiry, snooze, cancellation, meeting suspension and a rendered break prompt. Meeting pattern tests use synthetic titles. It also exercises petting memory, sleep and quiet periods, the activity scheduler, walk and run in both directions, plus stretch and run captures in .tools/. It briefly shows blue and red windows behind Dylan to verify real desktop transparency. It checks walking, playback, tail motion when available, head rig, pet recovery, transparent corner, solid center, native tray binding, pause, size, FPS and topmost toggling. The test cycles through seven commands and checks viewport bounds, sleeping, rolling, the nudge envelope and scratch response. Captures go to .tools/test.png and .tools/pose0.png through pose6.png. A changed model may require changing the center test point. Run the test in an interactive Windows session.
 
+Run tests/windows.ps1 after setup from an interactive Windows desktop. It opens a disposable test form on the primary monitor, checks movement, resizing, nudge cancellation, exact return, focus, walking, quiet mode and detachment, then closes the form. The test bridge rejects targets outside that fixture process.
+
 Before release, manually check desktop input over a harmless empty window. Click through the corners, between legs and on the shadow. Click the chest, drag past the edge, then release. Check the menu from the overflow tray, reopen after changing settings, and test mixed DPI displays including a monitor left of primary. Inspect light and dark backgrounds for fringes and monitor GPU use while idle. The smoke test does not automate Windows clicks, hot plugging or hardware benchmarks.
 
 ## Scope and roadmap
 
-See the [phase plan](docs/PLAN.md) for the full original backlog, interview decisions and acceptance tests. Next priorities are gait calibration against video and feedback on workday timing. Window interaction, games, AI and voice are future features. This preview controls only its own window.
+See the [phase plan](docs/PLAN.md) for the full original backlog, interview decisions and acceptance tests. Next priorities are gait calibration against video and feedback on workday timing. Games, AI and voice are future features. Dylan cannot open, minimize or close other applications.

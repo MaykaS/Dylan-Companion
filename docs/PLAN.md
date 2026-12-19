@@ -19,7 +19,7 @@
 | 3C · Individual habits | In review | Verify rump presentation, belly requests, dreams, yawning, shaking, quiet guard behavior, greetings and learned preferences. See [decision rules](../README.md#how-he-decides). |
 | 4A · Focus and quiet mode | In review | [Focus timers and breaks](../README.md#phase-4a--working-with-dylan), manual meeting silence and optional local detection. Verify real calls, screen sharing and full-screen apps on target devices. |
 | 4A.1 · Battery awareness | In review | Wordless power cues with a paw gesture. Verify threshold suppression and AC reset. |
-| 4B · Play and desktop | Planned | Give paw, high-five, chase and recall. Detect window borders for safe perching, sitting and walking. Playful window nudges require opt-in. Add short speech bubbles and reactions to productivity events. |
+| 4B · Play and desktop | Window features in review | Manual perching, top-edge walks and one-shot nudges implemented. Validate custom frames and mixed DPI. Further tricks and productivity reactions remain in the backlog. |
 | 5 · Optional integrations | Planned | Configurable application controls, task management, conversation, natural-language commands and optional voice. Core companion must remain usable offline with integrations disabled. |
 
 ## Personality design
@@ -37,11 +37,11 @@ Energy, happiness, boredom and sleepiness affect choices. Automatic choices excl
 | DYL-03 | P0 | Animator | Review field lie-down, raised legs, chin and tail placement, croissant shape, sleep breathing and nudge with owner. Compare slow-motion walk and foot locks with footage. |
 | DYL-04 | P1 | UX | Timer and overlay tests cover skip, snooze, cancellation and meeting suspension. Validate detection against real meeting clients and check reminder readability on mixed DPI monitors. |
 | DYL-05 | P1 | Runtime | Add personality and activity selection with reproducible tests. Budget idle GPU and power use. |
-| DYL-06 | P2 | Desktop | Add per-window geometry, explicit allowlists and user-controlled permissions. Test cancellation, unavailable applications and unsaved documents. |
+| DYL-06 | P2 | Desktop | Review per-window geometry and one-shot permissions on mixed DPI and custom frames. Test cancellation, unavailable applications and unsaved documents. |
 | DYL-07 | P2 | Release | Package a portable Windows build and verify startup, offline operation, settings, notices, exit and removal on a clean PC. |
 
 ## Boundaries
 
-Only the companion window is controlled today. Separate permissions for moving, opening, minimizing and requesting normal close of explicitly allowed apps. Require confirmation before a close request. Never kill a process, accept save dialogs, discard edits or bypass a refusal. Voice, AI, tasks and calendar access are optional. Keep original photos, videos and unredacted desktop captures out of public issues and commits.
+The only external window change is a one-shot nudge of the selected perch, requested explicitly each time. Separate permissions for moving, opening, minimizing and requesting normal close of explicitly allowed apps. Require confirmation before a close request. Never kill a process, accept save dialogs, discard edits or bypass a refusal. Voice, AI, tasks and calendar access are optional. Keep original photos, videos and unredacted desktop captures out of public issues and commits.
 
 Use one issue per defect or acceptance criterion. Link each change to its milestone. Include test evidence, matched before/after renders and any remaining hardware checks. No release date is committed.
