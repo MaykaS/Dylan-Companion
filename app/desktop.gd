@@ -30,6 +30,7 @@ func _ready() -> void:
 	testing = "--test" in OS.get_cmdline_user_args()
 	if not testing:
 		prefs.load(FILE)
+		dog.personality.configure(prefs)
 	screen = clampi(prefs.get_value("ui","screen",DisplayServer.get_primary_screen()),0,DisplayServer.get_screen_count()-1)
 	zoom = prefs.get_value("ui","size",0.75)
 	win.always_on_top = prefs.get_value("ui","top",true)
@@ -60,7 +61,7 @@ func _ready() -> void:
 		smoke()
 
 func place() -> void:
-	patrol.remaining = 0
+	patrol.stop()
 	var area := DisplayServer.screen_get_usable_rect(screen)
 	var factor := zoom * maxf(1.0, DisplayServer.screen_get_dpi(screen)/96.0)
 	factor = minf(factor,minf(area.size.x/400.0, area.size.y/340.0))
@@ -91,6 +92,8 @@ func command(id: int) -> void:
 		select(0)
 	patrol.stop()
 	dog.command(id)
+	if id in [Companion.Action.WALK,Companion.Action.RUN]:
+		patrol.request(id == Companion.Action.RUN)
 
 func select(id: int) -> void:
 	var win := get_window()
@@ -113,7 +116,7 @@ func select(id: int) -> void:
 			if patrol.enabled:
 				dog.command(0)
 				place()
-				patrol.delay = 0.5
+				patrol.request(false)
 		9: studio.shadows.visible = not studio.shadows.visible
 		7:
 			get_tree().quit()
@@ -139,14 +142,15 @@ func _process(delta: float) -> void:
 		return
 	if not paused and DisplayServer.get_name()!="headless":
 		screen = clampi(screen,0,DisplayServer.get_screen_count()-1)
-		if patrol.enabled and patrol.remaining<=0 and not testing:
-			dog.routine(delta)
-		if dog.settled or dog.posture != Companion.Pose.STAND:
-			patrol.remaining = 0
-			patrol.weight = move_toward(patrol.weight,0,delta*4)
-			patrol.heading = move_toward(patrol.heading,0,delta*2.8)
-		else:
-			patrol.advance(delta,win,DisplayServer.screen_get_usable_rect(screen))
+		if patrol.enabled and not testing and not patrol.pending and patrol.remaining<=0:
+			var choice := dog.routine(delta)
+			if choice >= 0:
+				command(choice)
+				if dog.posture != Companion.Pose.STAND:
+					dog.auto_wake = dog.personality.duration(choice)
+		patrol.advance(delta,win,DisplayServer.screen_get_usable_rect(screen),not dog.settled)
+		dog.gaze.running = patrol.running
+		dog.gaze.turn = patrol.pivot*patrol.direction
 		studio.contacts.visible = not dog.settled
 		dog.position.y = dog.gaze.low*.038
 		dog.rotation.y = patrol.heading
@@ -250,7 +254,6 @@ func smoke() -> void:
 		select(8)
 		assert(not patrol.enabled)
 		select(8)
-		patrol.delay = 0
 		select(9)
 		assert(studio.shadows.visible)
 	await get_tree().create_timer(2.0).timeout
@@ -262,7 +265,9 @@ func smoke() -> void:
 		walk.save_png(ProjectSettings.globalize_path("res://").path_join("../.tools/walk.png"))
 	if DisplayServer.get_name() != "headless":
 		if not testing_failed:
-			await check_poses()
+			await check_movement()
+			if not testing_failed:
+				await check_poses()
 	if not testing_failed:
 		print("PASS preview")
 	get_tree().quit()
@@ -304,6 +309,27 @@ func check_compositor() -> void:
 
 
 
+
+func check_movement() -> void:
+	testing_failed = true
+	patrol.enabled = false
+	var win := get_window()
+	var area := DisplayServer.screen_get_usable_rect(screen)
+	if area.size.x > win.size.x:
+		place()
+		actions.id_pressed.emit(Companion.Action.RUN)
+		await get_tree().create_timer(1.05).timeout
+		assert(patrol.running and patrol.weight>.5 and area.encloses(Rect2i(win.position,win.size)))
+		await RenderingServer.frame_post_draw
+		win.get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../.tools/run.png"))
+	actions.id_pressed.emit(Companion.Action.STRETCH)
+	await get_tree().create_timer(1.65).timeout
+	assert(dog.gaze.stretch>.98 and patrol.remaining==0.)
+	await RenderingServer.frame_post_draw
+	win.get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../.tools/stretch.png"))
+	await get_tree().create_timer(2.).timeout
+	assert(dog.gaze.stretch==0.)
+	testing_failed = false
 
 func check_poses() -> void:
 	testing_failed = true

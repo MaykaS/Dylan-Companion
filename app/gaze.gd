@@ -1,5 +1,9 @@
 extends SkeletonModifier3D
 # All pose targets are in skeleton space, +Z toward the muzzle.
+const Patrol = preload("res://patrol.gd")
+var running := false
+var turn := 0.
+var stretch := 0.
 var aim := Vector2.ZERO
 var tilt := 0.0
 var stride := 0.0
@@ -35,13 +39,16 @@ func _process_modification() -> void:
 		rig.set_bone_global_pose(head,pose)
 		return
 	var sway := stride*sin(TAU*phase)
-	var bob := stride*(.009*cos(2*TAU*phase)-.012)
+	var bounce := .022 if running else .009
+	var bob := stride*(bounce*cos(2*TAU*phase)-.016)
 	var wiggle := scratch*sin(clock*14.0)
 	var hips := Vector3(.012*sway+.027*wiggle,.461-.319*sit-.318*low+bob,-.208+.111*sit)
 	var shoulders := Vector3(-.009*sway,.457-.012*sit-.298*low+bob,.211-.023*sit)
+	shoulders += Vector3(0,-.232,-.062)*stretch
+	hips += Vector3(0,-.018,-.044)*stretch
 	var bank := Basis(Vector3.BACK,roll)
 	var hip_rot := Basis(Vector3.UP,-curl*.94)*Basis(Vector3.RIGHT,-.89*sit)
-	var chest_rot := Basis(Vector3.UP,curl*.95)*Basis(Vector3.RIGHT,-.35*sit+.17*low+.52*sleep)
+	var chest_rot := Basis(Vector3.UP,curl*.95)*Basis(Vector3.RIGHT,-.35*sit+.17*low+.52*sleep+.48*stretch)
 	hips.z += .065*curl
 	shoulders.z -= .062*curl
 	hips.x -= .058*curl
@@ -52,7 +59,7 @@ func _process_modification() -> void:
 	place(chest,shoulders,bank*chest_rot*Basis.from_scale(Vector3(expansion,1.+.009*breath,1)))
 	var neck := chest_rot*Vector3(0,.178,.096)
 	neck.y -= .103*sleep+.101*roll/PI
-	neck.y += .002*breath*(1.-sleep)
+	neck.y += .002*breath*(1.-sleep)-.052*stretch-.45*bob
 	neck.z += .031*nudge-.015*sleep
 	neck.x += .032*sleep*(1.0-curl)
 	var expression := Basis(Vector3.BACK,-.45*roll)*Basis(Vector3.UP,2.15*curl+.25*roll)*Basis(Vector3.RIGHT,.32*sleep-.19*nudge)
@@ -92,10 +99,20 @@ func limb(prefix: String, origin: Vector3, side: int, front: bool, bank: Basis) 
 		rest.append(rig.get_bone_global_rest(id).origin)
 	var lateral := 1 if side else -1
 	var start := Vector3(.083*lateral,0,0)
-	var phase_leg := fposmod(phase+side*.5+(.0 if front else .25),1)
-	var swing := clampf((phase_leg-.6)/.4,0,1)
-	var reach := .095-.317*phase_leg if phase_leg<.6 else lerpf(-.095,.095,smoothstep(0,1,swing))
-	var target := rest[2]-origin+Vector3(0,.064*sin(PI*swing),reach)*stride
+	# Four independent beats at a walk, diagonal pairs with suspension at speed.
+	var stance := .42 if running else .6
+	var cycle := Patrol.RUN if running else Patrol.WALK
+	var offset := 0. if front else (.5 if running else .25)
+	var beat := fposmod(phase+side*.5+offset,1.)
+	var swing := clampf((beat-stance)/(1.-stance),0.,1.)
+	var reach := .5*stance-beat if beat<stance else stance*(smoothstep(0.,1.,swing)-.5)
+	var lift := sin(PI*swing)*(.089 if running else .057)
+	var target := rest[2]-origin+Vector3(0,lift,cycle*reach)*stride
+	var pivot := sin(clock*12.+PI*(side+float(front)))
+	target.y += .047*absf(turn)*maxf(0.,pivot)
+	target.z += .044*turn*lateral*pivot
+	if front:
+		target = target.lerp(Vector3(.105*lateral,-.164,.295),stretch)
 	var seated := Vector3(.10*lateral,-.358,.09) if front else Vector3(.126*lateral,-.098,-.019)
 	var prone := Vector3(.108*lateral,-.106,.222) if front else Vector3(.138*lateral,-.102,-.051)
 	if sleep>0:
@@ -133,6 +150,6 @@ func limb(prefix: String, origin: Vector3, side: int, front: bool, bank: Basis) 
 		var from := (rest[k+1]-rest[k]).normalized()
 		var to: Vector3 = (points[k+1]-points[k]).normalized()
 		place(ids[k],origin+bank*points[k],bank*Basis(Quaternion(from,to)))
-	var ankle := Basis(Vector3.RIGHT,(-1.04 if front else -.88)*low-.74*sit*float(not front))
+	var ankle := Basis(Vector3.RIGHT,(-1.04 if front else -.88)*low-.93*stretch*float(front)-.74*sit*float(not front))
 	place(ids[2],origin+bank*target,bank*ankle)
 	place(ids[3],origin+bank*(target+ankle*(rest[3]-rest[2])),bank)

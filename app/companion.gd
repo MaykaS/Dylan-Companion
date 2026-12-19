@@ -1,5 +1,9 @@
 extends Node3D
 
+const Personality = preload("res://personality.gd")
+const Action = Personality.Action
+var personality := Personality.new()
+var stretch_time := 0.
 const SMILE := .25
 const MODEL = preload("res://model.tscn")
 const Gaze = preload("res://gaze.gd")
@@ -7,7 +11,7 @@ enum Mood { REST, WATCH, PET }
 const RestMotion = preload("res://rest_motion.gd")
 const Pose = RestMotion.Pose
 var rest := RestMotion.new()
-const COMMANDS = ["Stand up", "Sit", "Lie down", "Curl up and sleep", "Sprawl and sleep", "Ask for belly rubs", "Roll onto back"]
+const COMMANDS = ["Stand up", "Sit", "Lie down", "Curl up and sleep", "Sprawl and sleep", "Ask for belly rubs", "Roll onto back", "Walk", "Run", "Stretch"]
 var state := Mood.REST
 var posture := Pose.STAND
 var remaining := 0.0
@@ -75,24 +79,26 @@ func set_expression(relaxed: float) -> void:
 		part.visible = closure < .55
 
 func command(id: int) -> void:
-	posture = id as RestMotion.Pose
+	posture = (Pose.STAND if id >= Action.WALK else id) as RestMotion.Pose
+	stretch_time = 3.4 if id == Action.STRETCH else 0.
 	auto_wake = 0
 	idle_time = 0
-	next_rest = randf_range(46,103)
+	next_rest = randf_range(55,105)
 	last_rub = -10.0
 
-func routine(delta: float) -> void:
+func routine(delta: float) -> int:
 	if auto_wake > 0:
 		auto_wake -= delta
 		if auto_wake <= 0:
-			command(Pose.STAND)
-	elif posture == Pose.STAND and state == Mood.REST:
+			return Action.STRETCH if posture in [Pose.CURL,Pose.SPRAWL] else Pose.STAND
+	elif posture == Pose.STAND and state == Mood.REST and not settled:
 		idle_time += delta
 		if idle_time >= next_rest:
-			command([Pose.SIT,Pose.DOWN,Pose.CURL,Pose.SPRAWL,Pose.BELLY].pick_random())
-			auto_wake = randf_range(30,86)
+			return personality.choose()
+	return -1
 
 func pet(rump := false) -> void:
+	personality.pet(rump)
 	state = Mood.PET
 	remaining = 1.8
 	scratching = rump
@@ -107,14 +113,23 @@ func _process(delta: float) -> void:
 	if remaining <= 0:
 		if state == Mood.PET:
 			player.play("Idle", 0.35)
-		state = Mood.WATCH if target.length() < 2.2 else Mood.REST
+		state = Mood.WATCH if target.length() < 1.5+personality.curiosity else Mood.REST
 	var response := 1.0 - exp(-delta*5.0)
 	var focus := Vector2(.45+.18*sin(elapsed*.81),.045*sin(elapsed*1.37))
 	if state == Mood.WATCH:
 		focus = Vector2(.68,.06)+target.limit_length()*Vector2(.42,.27)
 	focus = focus.lerp(Vector2(.035*sin(elapsed*2.3),.05),clampf(absf(rotation.y)*1.45,0,1))
+	focus.x += gaze.turn*.28
+	focus = focus.lerp(Vector2(0,.24),gaze.stretch)
 	gaze.clock = elapsed
 	rest.advance(delta,posture,gaze)
+	personality.update(delta,gaze.sleep>.8,gaze.stride*(2. if gaze.running else 1.))
+	# Finish getting up before shifting weight into a long foreleg stretch.
+	if stretch_time>0 and gaze.low+gaze.sit==0:
+		stretch_time = maxf(0.,stretch_time-delta)
+		gaze.stretch = smoothstep(0.,1.1,3.4-stretch_time)*smoothstep(0.,1.25,stretch_time)
+	else:
+		gaze.stretch = move_toward(gaze.stretch,0.,delta*2.)
 	var belly := posture == Pose.BELLY or posture == Pose.BACK
 	var calm := posture==Pose.STAND and state!=Mood.PET and gaze.stride<.05
 	var expression := 1.0 if calm else 0.0
@@ -125,7 +140,7 @@ func _process(delta: float) -> void:
 	elif belly:
 		expression = SMILE
 	set_expression(lerpf(gaze.relaxed_jaw,expression,response))
-	settled = posture != Pose.STAND or gaze.low+gaze.sit>.001
+	settled = stretch_time>0 or gaze.stretch>0 or posture != Pose.STAND or gaze.low+gaze.sit>.001
 	var since := elapsed-last_rub
 	# One gentle reach after strokes stop. A new stroke eases the paw back.
 	var request := sin(PI*clampf((since-1.18)/.88,0,1)) if belly or scratching else 0.0

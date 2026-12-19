@@ -1,0 +1,61 @@
+extends RefCounted
+
+const Pose = preload("res://rest_motion.gd").Pose
+enum Action { WALK = 7, RUN, STRETCH }
+
+# Temperament is stable. Needs evolve only while the overlay is awake.
+var affection := .9
+var protectiveness := .6
+var playfulness := .48
+var curiosity := .55
+var stubbornness := .42
+var mischievousness := .2
+
+var energy := .78
+var happiness := .75
+var boredom := .0
+var sleepiness := .25
+var attention_wait := 180.0
+var previous := -1
+var rng := RandomNumberGenerator.new()
+
+func configure(settings: ConfigFile) -> void:
+	for trait_name in ["affection","protectiveness","playfulness","curiosity","stubbornness","mischievousness"]:
+		var value = settings.get_value("personality",trait_name,get(trait_name))
+		if value is float or value is int:
+			set(trait_name,clampf(value,0.,1.))
+
+func update(dt: float, sleeping: bool, effort: float) -> void:
+	attention_wait = maxf(0.,attention_wait-dt)
+	energy = clampf(energy+dt*(.004 if sleeping else -.0007-.023*effort),0.,1.)
+	sleepiness = clampf(sleepiness+dt*(-.006 if sleeping else .001+.009*effort),0.,1.)
+	boredom = clampf(boredom+dt*(-.006 if sleeping else .002-.06*effort),0.,1.)
+	happiness = move_toward(happiness,.6,dt*.0006)
+
+func pet(rump: bool) -> void:
+	happiness = minf(1.,happiness+affection*(.15 if rump else .08))
+	boredom = 0.
+	attention_wait = maxf(attention_wait,300.)
+
+func choose() -> int:
+	# No spontaneous runs. Gate requests separately from movement and sleep.
+	var options := [Pose.SIT,Pose.DOWN,Pose.CURL,Pose.SPRAWL,Pose.BELLY,Action.WALK]
+	var tired := sleepiness+1.-energy
+	var weights := PackedFloat32Array([
+		.55+protectiveness, 1.4, .3+tired, .25+tired,
+		affection*(.3+mischievousness+1.-happiness) if attention_wait<=0 else 0.,
+		energy*(.4+curiosity+playfulness+2.*boredom)
+	])
+	var last := options.find(previous)
+	if last >= 0:
+		weights[last] = 0.
+	previous = options[rng.rand_weighted(weights)]
+	if previous == Pose.BELLY:
+		attention_wait = 360.
+	return previous
+
+func duration(pose: int) -> float:
+	if pose == Pose.BELLY:
+		return rng.randf_range(12,22)
+	var nap := pose in [Pose.CURL,Pose.SPRAWL]
+	return rng.randf_range(90,155) if nap else rng.randf_range(35,70)*(1.+.5*stubbornness)
