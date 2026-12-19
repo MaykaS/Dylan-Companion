@@ -58,9 +58,9 @@ void fragment() {
 	} else {
 		float u = (abs(x)-.052)/.0162;
 		float v = (z-.72+.002*u)/.011;
-		vec2 p = vec2(444.+side*u*27.,(x<0.?48.:128.)-clamp(v*20.,-30.,30.));
-		dye = swatch(p);
-		amount = .83;
+		vec2 p = vec2(444.+side*u*29.,(x<0.?48.:128.)-clamp(v*21.,-30.,30.));
+		dye = swatch(p)*(1.-.78*smoothstep(.6,1.,v));
+		amount = .86;
 		SPECULAR = .05;
 	}
 	// Cross the two directions to avoid bands on rounded wrists.

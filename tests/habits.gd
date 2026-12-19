@@ -34,7 +34,6 @@ func run() -> void:
 	assert(h.dream==0)
 	var brain := Dog.Personality.new()
 	brain.rng.seed = 42
-	var toy_seen := false
 	for i in 1000:
 		brain.night = i<300
 		brain.boredom = 1.
@@ -42,8 +41,7 @@ func run() -> void:
 		var choice := brain.choose(i>=300 and i<600)
 		if i<600:
 			assert(choice in [Pose.SIT,Pose.DOWN,Pose.CURL,Pose.SPRAWL])
-		toy_seen = toy_seen or choice==Action.TOY
-	assert(toy_seen)
+		assert(choice in [Pose.SIT,Pose.DOWN,Pose.CURL,Pose.SPRAWL,Pose.BELLY,Action.WALK,Action.SNIFF,Action.NEAR])
 	var dog := Dog.new()
 	dog.personality.stubbornness = 1.
 	dog.command(Pose.CURL)
@@ -54,14 +52,12 @@ func run() -> void:
 	assert(dog.routine(600.)==-1)
 	root.add_child(dog)
 	dog.set_process(false)
-	dog.command(Action.TOY)
-	dog._process(.1)
-	assert(dog.gaze.ball.visible)
+	dog.command(Pose.STAND)
 	dog.pet(true)
 	for step in 5:
 		dog.pet(true)
 		dog._process(.15)
-	assert(dog.gaze.content>.9 and dog.gaze.scratch>.9 and not dog.gaze.ball.visible)
+	assert(dog.gaze.content>.9 and dog.gaze.scratch>.9)
 	dog.command(Action.SNIFF)
 	for step in 20:
 		dog._process(.1)
@@ -70,8 +66,15 @@ func run() -> void:
 	dog._process(.9)
 	assert(dog.gaze.yawn>.95)
 	dog.command(Action.SHAKE)
-	dog._process(.8)
-	assert(dog.gaze.shake>.95)
+	assert(Dog.COMMANDS.size()==Action.YAWN+1)
+	dog._process(.1)
+	assert(dog.gaze.shake_wave(0.)>0. and dog.gaze.shake_wave(.15)==0.)
+	var separation := 0.
+	for frame in 60:
+		dog._process(1./30.)
+		separation = maxf(separation,absf(dog.gaze.shake_wave(0.)-dog.gaze.shake_wave(.15)))
+	assert(separation>1.5)
+	assert(dog.gaze.shake_wave(.24)==0.)
 	dog.free()
 	print("PASS habits, quiet hours, memory and nap priority")
 	quit()

@@ -14,7 +14,7 @@ const RestMotion = preload("res://rest_motion.gd")
 const Pose = RestMotion.Pose
 var rest := RestMotion.new()
 const COMMANDS = ["Stand up", "Sit", "Lie down", "Curl up and sleep", "Sprawl and sleep", "Ask for belly rubs", "Roll onto back", "Walk", "Run", "Stretch",
-	"Sniff around", "Bring a ball", "Settle nearby", "Shake off", "Yawn"]
+	"Sniff around", "Settle nearby", "Shake off", "Yawn"]
 var state := Mood.REST
 var posture := Pose.STAND
 var remaining := 0.0
@@ -37,7 +37,6 @@ func _ready() -> void:
 	player = model.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
 	var skeleton := model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	skeleton.add_child(gaze)
-	gaze.attach_ball(skeleton)
 	var eye_surface := ShaderMaterial.new()
 	eye_surface.shader = preload("res://eye.gdshader")
 	var markings := preload("res://assets/markings.png")
@@ -85,10 +84,9 @@ func set_expression(relaxed: float) -> void:
 func command(id: int) -> void:
 	var waking := habits.asleep>2.
 	habits.present = 0.
-	habits.offer = 12. if id==Action.TOY else 0.
 	habits.sniff = 4. if id==Action.SNIFF else 0.
 	habits.yawn = 1.8 if id in [Pose.CURL,Pose.SPRAWL,Action.YAWN] or waking else 0.
-	habits.shake = 1.6 if id==Action.SHAKE else 0.
+	habits.shake = Gaze.SHAKE_DURATION if id==Action.SHAKE else 0.
 	lingered = false
 	posture = (Pose.STAND if id >= Action.WALK else id) as RestMotion.Pose
 	stretch_time = 3.4 if id == Action.STRETCH else 0.
@@ -168,7 +166,7 @@ func _process(delta: float) -> void:
 		expression = 1.0
 	elif belly:
 		expression = SMILE
-	if habits.offer>0 or habits.yawn>0:
+	if habits.yawn>0:
 		expression = SMILE
 	set_expression(lerpf(gaze.relaxed_jaw,expression,response))
 	settled = stretch_time>0 or gaze.stretch>0 or posture != Pose.STAND or gaze.low+gaze.sit>.001
@@ -185,9 +183,8 @@ func react(delta: float, focus: Vector2, response: float, belly: bool) -> void:
 	gaze.content = lerpf(gaze.content,1. if engaged and habits.strokes>=3 and since<.9 else 0.,response)
 	gaze.dream = habits.pulse(habits.dream,1.25)
 	gaze.yawn = habits.pulse(habits.yawn,1.8)*(1.-gaze.sleep)
-	gaze.shake = habits.pulse(habits.shake,1.6)*(1.-gaze.low)
+	gaze.shake_time = Gaze.SHAKE_DURATION-habits.shake
 	gaze.greeting = habits.pulse(habits.welcome,3.)*(1.-gaze.sleep)
-	gaze.ball.visible = habits.offer>0 and gaze.low<.1
 	gaze.sniff = habits.pulse(habits.sniff,4.)*(1.-gaze.low)
 	focus = focus.lerp(Vector2(.5+.4*sin(elapsed*3.),.94+.05*sin(elapsed*10.)),gaze.sniff)
 	focus.y -= .26*gaze.nudge+.35*gaze.yawn+.13*gaze.greeting

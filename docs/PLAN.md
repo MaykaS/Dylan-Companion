@@ -6,7 +6,7 @@
 
 1. Default to 75% of the previous size. A calm routine alternates quiet time, occasional walks and requests for attention. Keep resize, park and pause easy to find.
 2. Review the sit, lie-down, croissant curl, stretched sleep, one-sided belly request and roll onto the back before expanding the trick set. A pause in belly rubs should elicit a gentle paw or nudge. Rump scratches are a favorite.
-3. Use right-click for commands and natural mouse strokes for affection. Next prioritize focus sessions, breaks and meeting quiet mode. Keep toys, tricks, desktop interaction and AI in the backlog.
+3. Use right-click for commands and natural mouse strokes for affection. Next prioritize focus sessions, breaks and meeting quiet mode. Keep tricks, desktop interaction and AI in the backlog.
 
 ## Milestones and acceptance
 
@@ -16,9 +16,9 @@
 | 2 · Individual likeness | Baseline for Phase 3 | New Blender body, custom coloring, face, feathered tail and 30-bone rig from 15 stills. Validate silhouette from both sides, ear folds, muzzle, expressive eyes, markings and coat under neutral light. Require owner acceptance before calling the model final. |
 | 3A · Rest and affection | Transition review | Sit, lie, curl, sprawl, expose belly, roll onto back, wiggle, paw and nudge. Staged settling, continuous breathing and a single paw reach are implemented. Check timing against video and review the transition between curl and sprawl. Eliminate sliding, clipping and intersections. |
 | 3B · Movement and personality | In review | Four-beat walk, diagonal run, stepped turns, waking stretch and weighted activities. Validate against footage, refine eye tracking and tune paw contact. Quality gate includes planted paws and consistent scale through transitions. |
-| 3C · Individual habits | In review | Verify rump presentation, belly requests, dreams, yawning, shaking, toy delivery, quiet guard behavior, greetings and learned preferences. See [decision rules](../README.md#how-he-decides). |
+| 3C · Individual habits | In review | Verify rump presentation, belly requests, dreams, yawning, shaking, quiet guard behavior, greetings and learned preferences. See [decision rules](../README.md#how-he-decides). |
 | 4A · Focus and quiet mode | Next feature priority after resting poses | Optional local focus timer, break prompts and manual meeting quiet mode. Add opt-in automatic meeting and full-screen detection. Suppress prompts, movement and attention requests during meetings. |
-| 4B · Play and desktop | Planned | Virtual toys, fetch, tug, give paw, high-five, chase and recall. Detect window borders for safe perching, sitting and walking. Playful window nudges require opt-in. Add short speech bubbles and reactions to productivity events. |
+| 4B · Play and desktop | Planned | Give paw, high-five, chase and recall. Detect window borders for safe perching, sitting and walking. Playful window nudges require opt-in. Add short speech bubbles and reactions to productivity events. |
 | 5 · Optional integrations | Planned | Configurable application controls, task management, conversation, natural-language commands and optional voice. Core companion must remain usable offline with integrations disabled. |
 
 ## Personality design

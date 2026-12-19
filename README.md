@@ -6,18 +6,18 @@ Dylan is a Great Pyrenees with a white ruff, warm tan saddle and dark ear tips. 
 
 ### Phase 3C habits and quiet companionship
 
-| Sniff around | Bring a ball | Yawn |
-| --- | --- | --- |
-| ![Sniff](docs/habits/sniff.png) | ![Ball](docs/habits/ball.png) | ![Yawn](docs/habits/yawn.png) |
+| Sniff around | Yawn |
+| --- | --- |
+| ![Sniff](docs/habits/sniff.png) | ![Yawn](docs/habits/yawn.png) |
 
 Stroke Dylan several times while he stands. He turns his rump toward you after four strokes, or three when rump scratches are a favorite. He leans toward your hand, closes his eyes and wiggles. Try **Ask for belly rubs**, rub his belly, then stop for about 1.2 seconds. He reaches once with his paw and muzzle. Standing, he tilts his head and raises the paw on the pointer side.
 
-Right-click for **Sniff around**, **Bring a ball**, **Settle nearby**, **Shake off** or **Yawn**. Ball delivery and nearby rests use the horizontal pointer position on his current display when the command starts. Dylan stays on his current horizontal path. He holds the ball for about 12 seconds after arrival. Petting him ends the offer. Fetch is still planned.
+Right-click for **Sniff around**, **Settle nearby**, **Shake off** or **Yawn**. Nearby rests use the horizontal pointer position on his current display when the command starts. Dylan stays on his current horizontal path. During a shake he braces his legs, squints and turns his head, followed by his shoulders, hips and tail.
 
 #### How he decides
 
 * Automatic roaming waits for about 32 idle seconds on startup, then 55–105 eligible seconds between choices. Pausing freezes the simulation. Parking suspends automatic choices. An explicit resting pose lasts until another command.
-* Dylan draws from weighted activities and excludes the previous choice. Higher sleepiness and lower energy favor naps. Curiosity and boredom encourage sniffing and walks. Affection encourages settling nearby. A ball offer requires both energy and boredom above 55%. Ball and belly requests share a six-minute cooldown.
+* Dylan draws from weighted activities and excludes the previous choice. Higher sleepiness and lower energy favor naps. Curiosity and boredom encourage sniffing and walks. Affection encourages settling nearby. Spontaneous belly requests have a six-minute cooldown.
 * A nap begins with a yawn. The first dream twitch comes after about 18 seconds asleep and others follow every 22–46 seconds. Stubbornness gives a default 42% chance of lingering for 25 extra seconds once per automatic nap. He yawns and stretches on waking. An ordinary automatic lie-down can end with a shake.
 * After ten minutes of mouse activity without a 90-second pause, he favors a guard sit at the next free opportunity. Automatic choices are limited to sitting, lying down and sleeping until the mouse has been still for 90 seconds. Use the tray option **Quiet while working** to hold that restriction while reading or typing. Direct commands still work.
 * After five minutes of mouse stillness, movement triggers a brief welcome wag when awake outside manual quiet mode. From 10 PM to 7 AM local time he gets sleepy faster and uses the same restful choices.

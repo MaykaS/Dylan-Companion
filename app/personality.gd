@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Pose = preload("res://rest_motion.gd").Pose
-enum Action { WALK = 7, RUN, STRETCH, SNIFF, TOY, NEAR, SHAKE, YAWN }
+enum Action { WALK = 7, RUN, STRETCH, SNIFF, NEAR, SHAKE, YAWN }
 
 # Temperament is stable. Needs evolve only while the overlay is awake.
 var affection := .9
@@ -49,11 +49,9 @@ func choose(quiet := false, belly_bias := .33) -> int:
 		scores[Action.NEAR] = affection*.45
 		if attention_wait<=0:
 			scores[Pose.BELLY] = affection*(.3+mischievousness+1.-happiness+belly_bias)
-			if energy>.55 and boredom>.55:
-				scores[Action.TOY] = playfulness*(1.+boredom)
 	scores.erase(previous)
 	previous = scores.keys()[rng.rand_weighted(PackedFloat32Array(scores.values()))]
-	if previous in [Pose.BELLY,Action.TOY]:
+	if previous == Pose.BELLY:
 		attention_wait = 360.
 	return previous
 

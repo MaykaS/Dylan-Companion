@@ -20,7 +20,6 @@ var dream := 0.
 var shake := 0.
 var yawn := 0.
 var sniff := 0.
-var offer := 0.
 var lean := 0.
 
 func load_memory(path := MEMORY) -> void:
@@ -49,7 +48,6 @@ func touch(now: float, area: String, side: float, standing: bool) -> void:
 	last_area = area
 	last_touch = now
 	lean = clampf(side,-1.,1.)*(.6+preference(area))
-	offer = 0.
 	sniff = 0.
 	if area=="rump":
 		present = minf(present,1.8)
@@ -79,7 +77,6 @@ func advance(dt: float, sleeping: bool, upright: bool) -> void:
 	if upright:
 		shake = maxf(0.,shake-dt)
 		sniff = maxf(0.,sniff-dt)
-		offer = maxf(0.,offer-dt)
 	if sleeping:
 		asleep += dt
 		dream_in -= dt

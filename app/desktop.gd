@@ -100,7 +100,7 @@ func command(id: int) -> void:
 	patrol.stop()
 	dog.command(id)
 	nearby = id==Companion.Action.NEAR
-	if nearby or id==Companion.Action.TOY:
+	if nearby:
 		# Move beside the cursor horizontally without covering its target.
 		var win := get_window()
 		var area := DisplayServer.screen_get_usable_rect(screen)
@@ -140,7 +140,6 @@ func select(id: int) -> void:
 			if dog.habits.manual_quiet:
 				patrol.stop()
 				nearby = false
-				dog.habits.offer = 0.
 		9: studio.shadows.visible = not studio.shadows.visible
 		7:
 			get_tree().quit()
@@ -182,9 +181,6 @@ func _process(delta: float) -> void:
 		screen = clampi(screen,0,DisplayServer.get_screen_count()-1)
 		if not testing:
 			observe_activity(delta,mouse!=last_mouse)
-		# Keep the ball until arrival, even on a very wide display.
-		if dog.habits.offer>0 and (patrol.pending or patrol.remaining>0):
-			dog.habits.offer = 12.
 		if nearby and not patrol.pending and patrol.remaining<=0 and patrol.turn==0:
 			command(Companion.Pose.DOWN)
 			dog.auto_wake = 50.

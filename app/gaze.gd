@@ -7,9 +7,9 @@ var content := 0.
 var lean := 0.
 var dream := 0.
 var yawn := 0.
-var shake := 0.
+const SHAKE_DURATION := 1.85
+var shake_time := SHAKE_DURATION
 var greeting := 0.
-var ball: MeshInstance3D
 var running := false
 var turn := 0.
 var stretch := 0.
@@ -30,18 +30,13 @@ var clock := 0.0
 var rig: Skeleton3D
 var rump_center := Vector3.ZERO
 
-func attach_ball(parent: Skeleton3D) -> void:
-	ball = MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = .046
-	sphere.height = .092
-	var rubber := StandardMaterial3D.new()
-	rubber.albedo_color = Color("1bbca6")
-	rubber.roughness = .65
-	sphere.material = rubber
-	ball.mesh = sphere
-	ball.visible = false
-	parent.add_child(ball)
+# Start at the neck. Each section lags, speeds up briefly, then settles.
+func shake_wave(delay: float) -> float:
+	var t := shake_time-delay
+	if t<=0. or t>=1.55:
+		return 0.
+	var strength := smoothstep(0.,.25,t)*(1.-smoothstep(.77,1.55,t))
+	return strength*sin(TAU*(3.2*t+.34*t*t)+.14*sin(9.*t))
 
 func place(id: int, at: Vector3, rotation: Basis) -> void:
 	var rest := rig.get_bone_global_rest(id)
@@ -64,11 +59,16 @@ func _process_modification() -> void:
 	var bounce := .022 if running else .009
 	var bob := stride*(bounce*cos(2*TAU*phase)-.016)
 	var wiggle := scratch*sin(clock*14.0)
-	var ripple := .24*shake*sin(clock*25.)
+	var brace := smoothstep(.0,.24,shake_time)*(1.-smoothstep(1.26,SHAKE_DURATION,shake_time))
+	var toss := shake_wave(.0)
+	var ribs := shake_wave(.072)
+	var rump := shake_wave(.15)
 	var hips := Vector3(.012*sway+.027*wiggle,.461-.319*sit-.318*low+bob,-.208+.111*sit)
 	var shoulders := Vector3(-.009*sway,.457-.012*sit-.298*low+bob,.211-.023*sit)
-	hips.x += .033*lean
-	shoulders.x += .019*lean
+	hips.y -= .012*brace
+	shoulders.y -= .027*brace
+	hips.x += .033*lean-.011*rump
+	shoulders.x += .019*lean-.016*ribs
 	shoulders += Vector3(0,-.232,-.062)*stretch
 	shoulders.y -= .126*sniff
 	hips += Vector3(0,-.018,-.044)*stretch
@@ -80,22 +80,20 @@ func _process_modification() -> void:
 	hips.x -= .058*curl
 	shoulders.x -= .058*curl
 	rump_center = hips
-	hip_rot *= Basis(Vector3.BACK,.15*shake*sin(clock*25.-1.8))
-	chest_rot *= Basis(Vector3.BACK,ripple)
+	hip_rot *= Basis(Vector3.BACK,.12*rump)
+	chest_rot *= Basis(Vector3.BACK,.21*ribs)
 	place(pelvis,hips,bank*hip_rot)
 	var expansion := 1.0+(.019-.005*sleep)*breath
 	place(chest,shoulders,bank*chest_rot*Basis.from_scale(Vector3(expansion,1.+.009*breath,1)))
 	var neck := chest_rot*Vector3(0,.178,.096)
-	neck.y -= .103*sleep+.101*roll/PI
+	neck.y -= .041*brace+.103*sleep+.101*roll/PI
 	neck.y += .002*breath*(1.-sleep)-.052*stretch-.45*bob-.092*sniff
 	neck.z += .031*nudge-.015*sleep
 	neck.x += .032*sleep*(1.0-curl)
 	var expression := Basis(Vector3.BACK,-.45*roll)*Basis(Vector3.UP,2.15*curl+.25*roll)*Basis(Vector3.RIGHT,.32*sleep-.19*nudge)
-	var head_basis := bank*expression*look*Basis(Vector3.BACK,1.35*ripple)
+	var head_basis := bank*expression*look*Basis(Vector3.UP,.24*toss)*Basis(Vector3.BACK,.54*toss)
 	var head_pos := shoulders+bank*neck
 	place(head,head_pos,head_basis)
-	if ball and ball.visible:
-		ball.position = head_pos+head_basis*Vector3(0,-.039,.249)
 	var jaw := rig.find_bone("Jaw")
 	var closure := maxf(sleep, relaxed_jaw)
 	if jaw >= 0 and closure>0:
@@ -110,20 +108,25 @@ func _process_modification() -> void:
 		limb("Front"+str(i),shoulders,i,true,bank)
 		limb("Rear"+str(i),hips,i,false,bank)
 		var eye := rig.find_bone("Eye"+str(i))
-		var closed_eye := maxf(sleep,maxf(content,.76*yawn))
-		if eye >= 0 and nudge>0. and closed_eye==0.:
-			var opened := rig.get_bone_pose_scale(eye)
-			opened.y *= 1.+.09*nudge
-			rig.set_bone_pose_scale(eye,opened)
-		if eye >= 0 and closed_eye>0:
+		# The loose ear tips trail the skull and rebound after each reversal.
+		var ear := rig.find_bone("Ear"+str(i))
+		if ear>=0 and brace>0.:
+			var lag := shake_wave(.065+.012*i)-toss
+			var flap := Quaternion(Vector3.BACK,.31*lag)*Quaternion(Vector3.RIGHT,.16*absf(lag))
+			rig.set_bone_pose_rotation(ear,rig.get_bone_pose_rotation(ear)*flap)
+		var closed_eye := maxf(maxf(sleep,content),maxf(.76*yawn,.96*brace))
+		if eye>=0:
+			# The portrait shows a rounder, more open eye on Dylan's right.
 			var scale_eye := rig.get_bone_pose_scale(eye)
+			scale_eye.x *= .91 if i==0 else .95
+			scale_eye.y *= (1.04 if i==0 else .93)*(1.+.06*nudge)
 			scale_eye.y = lerpf(scale_eye.y,.035,closed_eye)
 			rig.set_bone_pose_scale(eye,scale_eye)
 	var tail := rig.find_bone("Tail")
 	var base := hips+bank*hip_rot*Vector3(0,.049,-.089)
 	var tail_rot := rig.get_bone_global_pose(tail).basis*rig.get_bone_global_rest(tail).basis.inverse()
 	var folded := bank*Basis(Vector3.UP,-.76-1.38*curl)*Basis(Vector3.RIGHT,-1.49)
-	var wag := bank*Basis(Vector3.UP,wiggle*.42+.48*greeting*sin(clock*15.))*bank.inverse()*tail_rot
+	var wag := bank*Basis(Vector3.UP,wiggle*.42+.15*shake_wave(.24)+.48*greeting*sin(clock*15.))*bank.inverse()*tail_rot
 	place(tail,base,wag.orthonormalized().slerp(folded,clampf(low+sit,0,1)))
 
 func limb(prefix: String, origin: Vector3, side: int, front: bool, bank: Basis) -> void:
