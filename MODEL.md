@@ -58,7 +58,7 @@ After setup, run the following from the repository root to reproduce the review 
 & .\.tools\Godot_v4.5.1-stable_win64_console.exe --path app --resolution 64x64 --script res://review.gd
 ```
 
-Godot renders the actual imported mesh and studio lighting into a transparent 1440 by 1280 viewport, then reduces it to 720 by 640. The nine PNGs are written to .tools/. The small live overlay has less detail. The guide curves and painted markings are approximations, especially at the eyes, lip line and ear edges. Compare the full silhouette and portrait with the references before approving the character. Resting motion remains on hold pending review.
+Godot renders the actual imported mesh and studio lighting into a transparent 1440 by 1280 viewport, then reduces it to 720 by 640. The nine PNGs are written to .tools/. The small live overlay has less detail. The guide curves and painted markings are approximations, especially at the eyes, lip line and ear edges. Compare the full silhouette and portrait with the references before approving the character. Phase 3A uses this model for motion review. app/rest_motion.gd controls posture transitions and breathing. app/gaze.gd applies the resulting targets to the skeleton.
 
 ### Private reference review
 

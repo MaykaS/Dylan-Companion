@@ -4,7 +4,11 @@
 
 Dylan is a Great Pyrenees with a white ruff, warm tan saddle and dark ear tips. He takes short walks above the Windows taskbar and settles down between walks. He can curl up like a croissant, sleep stretched out, or raise a front and back leg for belly rubs. Everything runs locally.
 
-### Phase 2 appearance review
+### Phase 3A resting motion
+
+Right-click Dylan and choose **Curl up and sleep**. He lowers his chest, curls inward and settles his chin. Choose **Stand up** during the curl to see how he reverses the movement. Try **Sprawl and sleep** for the extended pose. During **Ask for belly rubs**, stroke his body and pause for a little over a second. Watch the upper forepaw and muzzle reach together.
+
+### Phase 2 appearance
 
 | Front | Side | Face |
 | --- | --- | --- |
@@ -14,7 +18,7 @@ Dylan is a Great Pyrenees with a white ruff, warm tan saddle and dark ear tips. 
 
 [Delivery plan](docs/PLAN.md) · [Model pipeline](MODEL.md) · [Report a bug](../../issues/new/choose)
 
-**Character study · awaiting likeness review.** The new Blender sculpt and 30-bone rig were built from 15 private reference views. The standing model smiles when watching the pointer, pants during walks and relaxes his jaw at rest. The muzzle, folded ears and eyes follow the outdoor portrait. The ruff and legs use layers of finer fur over the shaped coat. Godot maps details from that photo onto the moving face using a small texture atlas. The original photos stay private. Proportions and colors are estimated. Poses and gait are procedural interpretations pending video comparison. Fine fur, joint deformation and facial fidelity still need work before photorealistic approval.
+**Character study · current animation model.** The new Blender sculpt and 30-bone rig were built from 15 private reference views. The standing model smiles when watching the pointer, pants during walks and relaxes his jaw at rest. The muzzle, folded ears and eyes follow the outdoor portrait. The ruff and legs use layers of finer fur over the shaped coat. Godot maps details from that photo onto the moving face using a small texture atlas. The original photos stay private. Proportions and colors are estimated. Poses and gait are procedural interpretations pending video comparison. Fine fur, joint deformation and facial fidelity still need work before photorealistic approval.
 
 ## Run after setup
 
@@ -57,7 +61,7 @@ The window uses Godot's Windows backend. When the pointer is inside, the app rea
 
 Run py tests/test_appearance.py with Python 3 to verify the eye and coat inputs, all 16 nails and the approved tail vertex positions. This check uses the standard library.
 
-	ests/smoke.ps1 reimports and runs a short real-renderer session using defaults without saving preferences. It briefly shows blue and red windows behind Dylan to verify real desktop transparency. It checks walking, playback, tail motion when available, head rig, pet recovery, transparent corner, solid center, native tray binding, pause, size, FPS and topmost toggling. The test cycles through seven commands and checks viewport bounds, sleeping, rolling, the nudge envelope and scratch response. Captures go to .tools/test.png and .tools/pose0.png through pose6.png. A changed model may require changing the center test point. Run the test in an interactive Windows session.
+tests/smoke.ps1 reimports and runs a short real-renderer session using defaults without saving preferences. It tests all 49 command pairs at 15, 30 and 60 FPS, including two mid-transition interruptions per pair. It briefly shows blue and red windows behind Dylan to verify real desktop transparency. It checks walking, playback, tail motion when available, head rig, pet recovery, transparent corner, solid center, native tray binding, pause, size, FPS and topmost toggling. The test cycles through seven commands and checks viewport bounds, sleeping, rolling, the nudge envelope and scratch response. Captures go to .tools/test.png and .tools/pose0.png through pose6.png. A changed model may require changing the center test point. Run the test in an interactive Windows session.
 
 Before release, manually check desktop input over a harmless empty window. Click through the corners, between legs and on the shadow. Click the chest, drag past the edge, then release. Check the menu from the overflow tray, reopen after changing settings, and test mixed DPI displays including a monitor left of primary. Inspect light and dark backgrounds for fringes and monitor GPU use while idle. The smoke test does not automate Windows clicks, hot plugging or hardware benchmarks.
 

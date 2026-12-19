@@ -12,6 +12,7 @@ var sleep := 0.0
 var relaxed_jaw := 1.0
 var scratch := 0.0
 var nudge := 0.0
+var breath := 0.0
 var clock := 0.0
 var rig: Skeleton3D
 var rump_center := Vector3.ZERO
@@ -47,11 +48,12 @@ func _process_modification() -> void:
 	shoulders.x -= .058*curl
 	rump_center = hips
 	place(pelvis,hips,bank*hip_rot)
-	var breath := 1.0+.019*sin(clock*(1.85-.53*sleep))
-	place(chest,shoulders,bank*chest_rot*Basis.from_scale(Vector3(breath,1,1)))
+	var expansion := 1.0+(.019-.005*sleep)*breath
+	place(chest,shoulders,bank*chest_rot*Basis.from_scale(Vector3(expansion,1.+.009*breath,1)))
 	var neck := chest_rot*Vector3(0,.178,.096)
 	neck.y -= .103*sleep+.101*roll/PI
-	neck.z += .023*nudge-.015*sleep
+	neck.y += .002*breath*(1.-sleep)
+	neck.z += .031*nudge-.015*sleep
 	neck.x += .032*sleep*(1.0-curl)
 	var expression := Basis(Vector3.BACK,-.45*roll)*Basis(Vector3.UP,2.15*curl+.25*roll)*Basis(Vector3.RIGHT,.32*sleep-.19*nudge)
 	place(head,shoulders+bank*neck,bank*expression*look)
@@ -103,8 +105,13 @@ func limb(prefix: String, origin: Vector3, side: int, front: bool, bank: Basis) 
 	var rub := smoothstep(.18,1.85,roll)
 	var paw := 1.0 if side else 0.0
 	var asking := Vector3(.106*lateral+.082*paw,-.152-.071*paw,.132 if front else -.102)
-	asking.y -= paw*(.067*nudge+.024*sin(clock*4.5))
-	asking.z += paw*.044*sin(clock*3.7)
+	# The upper forepaw reaches toward the viewer. The hind leg stays loose.
+	if front:
+		asking.x += paw*.047*nudge
+		asking.y -= paw*(.048*nudge+.006*breath)
+		asking.z += paw*(.074*nudge+.005*breath)
+	else:
+		asking.y += paw*.012*breath
 	prone = prone.lerp(asking,rub)
 	target = target.lerp(seated,sit).lerp(prone,low)
 	if front and side and roll<.1:

@@ -4,7 +4,9 @@ const SMILE := .25
 const MODEL = preload("res://model.tscn")
 const Gaze = preload("res://gaze.gd")
 enum Mood { REST, WATCH, PET }
-enum Pose { STAND, SIT, DOWN, CURL, SPRAWL, BELLY, BACK }
+const RestMotion = preload("res://rest_motion.gd")
+const Pose = RestMotion.Pose
+var rest := RestMotion.new()
 const COMMANDS = ["Stand up", "Sit", "Lie down", "Curl up and sleep", "Sprawl and sleep", "Ask for belly rubs", "Roll onto back"]
 var state := Mood.REST
 var posture := Pose.STAND
@@ -73,7 +75,7 @@ func set_expression(relaxed: float) -> void:
 		part.visible = closure < .55
 
 func command(id: int) -> void:
-	posture = id as Pose
+	posture = id as RestMotion.Pose
 	auto_wake = 0
 	idle_time = 0
 	next_rest = randf_range(46,103)
@@ -112,25 +114,22 @@ func _process(delta: float) -> void:
 		focus = Vector2(.68,.06)+target.limit_length()*Vector2(.42,.27)
 	focus = focus.lerp(Vector2(.035*sin(elapsed*2.3),.05),clampf(absf(rotation.y)*1.45,0,1))
 	gaze.clock = elapsed
-	var wants_low := posture >= Pose.DOWN
+	rest.advance(delta,posture,gaze)
 	var belly := posture == Pose.BELLY or posture == Pose.BACK
-	var sleeping := posture == Pose.SPRAWL or posture == Pose.CURL
-	# Unroll before rising. Settle onto the sternum before turning onto a side.
-	gaze.roll = move_toward(gaze.roll,(2.88 if posture==Pose.BACK else 1.92) if belly and gaze.low>.97 and gaze.curl<.01 and gaze.sleep<.01 else 0.0,delta*2.8)
-	gaze.curl = move_toward(gaze.curl,1.0 if posture==Pose.CURL and gaze.low>.91 and gaze.roll<.01 else 0.0,delta*1.4)
-	gaze.sleep = move_toward(gaze.sleep,1.0 if sleeping and gaze.low>.93 and gaze.roll<.01 else 0.0,delta*1.8)
-	# Relax the jaw when standing quietly. Leave the existing resting poses intact.
 	var calm := posture==Pose.STAND and state!=Mood.PET and gaze.stride<.05
 	var expression := 1.0 if calm else 0.0
 	if calm and state == Mood.WATCH:
 		expression = SMILE
+	if posture in [Pose.CURL,Pose.SPRAWL]:
+		expression = 1.0
+	elif belly:
+		expression = SMILE
 	set_expression(lerpf(gaze.relaxed_jaw,expression,response))
-	var upright := gaze.roll+gaze.curl+gaze.sleep<.01
-	gaze.low = move_toward(gaze.low,1.0 if wants_low or not upright else 0.0,delta*1.35)
-	gaze.sit = move_toward(gaze.sit,1.0-gaze.low if posture==Pose.SIT and upright else 0.0,delta*1.35)
 	settled = posture != Pose.STAND or gaze.low+gaze.sit>.001
 	var since := elapsed-last_rub
-	gaze.nudge = sin(PI*clampf((since-1.3)/.83,0,1)) if belly or scratching else 0
+	# One gentle reach after strokes stop. A new stroke eases the paw back.
+	var request := sin(PI*clampf((since-1.18)/.88,0,1)) if belly or scratching else 0.0
+	gaze.nudge = move_toward(gaze.nudge,request,delta*4.8)
 	gaze.scratch = lerpf(gaze.scratch,1 if state==Mood.PET and scratching else 0,response)
 	gaze.aim = gaze.aim.lerp(focus*(1.0-maxf(gaze.sleep,gaze.roll/PI)),response)
 	gaze.tilt = lerpf(gaze.tilt,.23 if state==Mood.PET else 0.0,response)
