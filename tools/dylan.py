@@ -158,10 +158,10 @@ parts=[tube('Dylan coat',[(0,y,z,w,h) for y,z,w,h in [
     (-.382,.612,.053,.062),(-.369,.642,.085,.09),(-.358,.683,.1,.097),
     (-.355,.724,.105,.100),(-.352,.756,.096,.092),(-.349,.775,.063,.068),(-.347,.781,.022,.028)]]),
     tube('Nasal bridge',[(0,y,z,w,h) for y,z,w,h in [
-    (-.576,.664,.034,.029),(-.536,.668,.048,.041),(-.483,.674,.052,.045),
+    (-.572,.665,.035,.032),(-.536,.668,.048,.041),(-.483,.674,.052,.045),
     (-.449,.687,.057,.047),(-.427,.701,.069,.055),(-.39,.703,.081,.056)]],'y')]
 for s in (-1,1):
-    parts.append(egg('Flew',(s*.023,-.513,.648),(.032,.052,.035)))
+    parts.append(egg('Flew',(s*.023,-.513,.648),(.0305,.053,.040+.001*s)))
     parts.append(egg('Brow',(s*.049,-.418,.741),(.034,.018,.015)))
     # The elbow is behind the wrist. The metacarpus runs nearly vertically
     # before a short forward slope to the paw. Rear hocks sit behind the knee.
@@ -178,17 +178,18 @@ for s in (-1,1):
         (.192,.279,.045,.073),(.188,.308,.053,.08),(.202,.351,.059,.088),
         (.218,.418,.065,.102),(.219,.49,.056,.081),(.218,.535,.025,.046)])]:
         x=s*.083
-        parts.append(tube(pair,[(x+s*.004*sin(z*14),y,z,w,d) for y,z,w,d in rows]))
+        parts.append(tube(pair,[(x+s*.004*sin(z*14),y,z,
+            w+.0035*exp(-((z-.193)/.106)**2),d+.003*exp(-((z-.215)/.081)**2)) for y,z,w,d in rows]))
         y=-.22 if pair=='Front' else .237
-        parts.append(egg('Carpal pad',(x,y-.014,.028),(.034,.038,.026)))
+        parts.append(egg('Carpal pad',(x,y-.014,.028),(.036,.043,.027)))
         # Paired central digits project past the outer toes.
         for j in (-1.5,-.5,.5,1.5):
             distance=abs(j)-.5
-            xx=x+j*.018
-            yy=y-.053+.010*distance
-            parts.append(egg('Digit',(xx,yy,.018),(.0108,.0235,.0185-.002*distance)))
-            claw=tube('Nail',[(xx,yy-.025,.007,.001,.001),
-                (xx,yy-.023,.012,.003,.004),(xx,yy-.019,.016,.0038,.006),
+            xx=x+j*.0185
+            yy=y-.048+.009*distance+.0015*j*s
+            parts.append(egg('Digit',(xx,yy,.018),(.012,.022,.020-.002*distance)))
+            claw=tube('Nail',[(xx,yy-.023,.006,.001,.001),
+                (xx,yy-.021,.011,.0027,.0035),(xx,yy-.019,.016,.0038,.006),
                 (xx,yy-.015,.019,.002,.004)])
             fixed(smooth(claw),pair+str(int(s>0))+'3',V((.314,.288,.241)),leather)
 
@@ -196,6 +197,12 @@ body=unify(parts)
 # Carve a shallow orbital recess so the fur does not cover the inner canthus.
 for vertex in body.data.vertices:
     x,y,z=vertex.co
+    if .055<z<.315:
+        # Taper from the extensor ridge into the wrist and hock.
+        shaft=fade((z-.055)/.052)*fade((.315-z)/.088)
+        ridge=exp(-((abs(x)-.088)/.011)**2)
+        vertex.co.y-=shaft*ridge*(.0026 if y<0 else .0015)
+        vertex.co.x+=shaft*(.0018*sin(31*z+14*y))
     if z<.042:
         # Keep the four toe valleys visible after voxel relaxation.
         d=abs(x)-.083
@@ -277,10 +284,10 @@ def guide(p,style):
     if z>.63:
         return .016,V((x,.85,-.6)),.32
     if z<.056:
-        return .005,V((x*.6,-1,-.8)),.22
+        return .009,V(((abs(x)-.083)*9*side,-1,-.8)),.28
     if z<.319:
         feather=fade((y-(.219 if y>0 else -.191))/.052)*fade((z-.094)/.17)
-        return .011+.05*feather,V((.04*side,.12+feather,-1)),.32
+        return .018+.045*feather,V((.08*side,.08+feather,-1)),.36
     ruff=fade((-y-.11)/.11)*fade((z-.306)/.107)
     mane=fade((z-.511)/.119)*fade((-y-.13)/.09)
     breeches=fade((y-.136)/.135)*fade((.576-z)/.12)
@@ -288,7 +295,7 @@ def guide(p,style):
     # Chest parts either side of the sternum. The saddle follows the spine.
     direction=V((side*(.18+.07*wave),1.03-.94*ruff-.53*breeches,-.58-.46*ruff))
     if y<-.274:
-        direction=V((side*.23+.31*wave,.09,-1))
+        direction=V((side*.27+.52*wave,.09,-1))
     return length,direction,.36+.16*ruff+.09*breeches
 
 def fibre(p,n,style,shade,weights):
@@ -306,11 +313,14 @@ def fibre(p,n,style,shade,weights):
     if style!='plume':
         # Small locks break up the hard polygonal silhouette around the ruff.
         ripple+=.6*sin(236*z+42*sin(33*x)+78*y)
-        arch*=.95+.14*sin(119*z+90*x)
+        arch*=.92+.19*sin(119*z+90*x)
+        if style=='coat' and .31<z<.63:
+            # Low-frequency locks turn together over the brisket and shoulder.
+            axis=(axis+side*.27*sin(93*x+77*y+57*z+2*sin(58*z+42*y))).normalized()
     fine=length<.023
     width=rng.uniform(.00042,.00095) if fine else rng.uniform(.00115,.00228)
     if style!='plume':
-        width*=.51 if not fine else .36
+        width*=.28 if not fine else .31
     strand_color=shade*(rng.uniform(.93,1.065)+.033*ripple)
     if style!='plume':
         strand_color*=.985+.049*sin(106*x+94*y+58*z+2*ripple)
@@ -368,9 +378,9 @@ def groom(obj,style):
     for tri in mesh.loop_triangles:
         ia,ib,ic=tri.vertices
         a,b,c=[mesh.vertices[j] for j in tri.vertices]
-        density=28000 if style=='coat' else 42000
-        if style=='coat' and a.co.z<.319: density=66000
-        if style=='coat' and a.co.z>.63: density=46000 if a.co.y<-.397 else 99000
+        density=42000 if style=='plume' else (54000 if style=='coat' else 63000)
+        if style=='coat' and a.co.z<.319: density=110000
+        if style=='coat' and a.co.z>.63: density=41000 if a.co.y<-.397 else 99000
         for _ in range(int(tri.area*density+rng.random())):
             u,v=rng.random(),rng.random()
             if u+v>1:u,v=1-u,1-v
@@ -451,7 +461,7 @@ for i,s in enumerate((-1,1)):
                     f=(k-10,k-1,k,k-9)
                     bands.append(f if s==top else f[::-1])
         paint(surface('Lid margin',contour,bands),shade,[{eye:1}]*len(shade))
-    fixed(egg('Canine',(.039*s,-.514,.625),(.003,.003,.007)),'Head',milk)
+
 
     # Muzzle follicles, whiskers and short sensory hairs above the eyes.
     for j in range(6):
@@ -480,9 +490,13 @@ nap=Random(128)
 pigments=[]
 for v in nose.data.vertices:
     x,y,z=v.co
-    u=abs(x)-.016
+    # Broader nares with a slight outward sweep under the bridge.
+    v.co.x*=.92
+    v.co.z=.675+(z-.675)*.91
+    v.co.y+=.002
+    u=abs(x)-.017
     h=z-.675-.22*u
-    r=((u/.0095)**2+(h/.0069)**2)**.5
+    r=((u/.011)**2+(h/.008)**2)**.5
     nares=(1-fade((r-.62)/.52))*fade((-y-.564)/.016)
     cleft=exp(-(x/.0014)**2)*fade((.688-z)/.024)
     grain=nap.uniform(-1,1)
@@ -493,7 +507,7 @@ nose.data.update()
 paint(nose,pigments,[{'Head':1}]*len(pigments),leather)
 # Jaw and lip taper into the cheek rather than ending at the mouth corner.
 chin=tube('Chin',[(0,y,z,w,h) for y,z,w,h in [
-    (-.54,.611,.017,.006),(-.513,.597,.034,.015),(-.471,.602,.041,.016),
+    (-.546,.601,.021,.009),(-.518,.589,.034,.016),(-.471,.602,.041,.016),
     (-.435,.61,.049,.021),(-.409,.631,.055,.023),(-.386,.645,.05,.019)]],'y')
 smooth(chin,2)
 paint(chin,[mix(ink,milk,fade((v.co.y+.54)/.088))*(.69+.18*fade((v.co.z-.593)/.02)) for v in chin.data.vertices],[{'Jaw':1}]*len(chin.data.vertices))
@@ -507,22 +521,37 @@ for face in chin.data.loop_triangles:
         if n.z<.2:
             fibre(point,n,'chin',mix(ink,milk,fade((point.y+.54)/.088))*.79,{'Jaw':1})
 mouth=tube('Mouth',[(0,y,z,w,h) for y,z,w,h in [
-    (-.535,.623,.02,.012),(-.518,.625,.041,.018),(-.486,.627,.049,.025),
+    (-.531,.619,.018,.018),(-.514,.623,.034,.026),(-.486,.627,.049,.028),
     (-.452,.626,.045,.017),(-.427,.631,.046,.011),(-.405,.639,.05,.005),
     (-.399,.645,.049,.003)]],'y')
 smooth(mouth,2)
-paint(mouth,[mix(V((.11,.038,.053)),ink,(v.co.z-.609)/.033) for v in mouth.data.vertices],
+paint(mouth,[mix(V((.075,.021,.029)),ink,(v.co.z-.609)/.033) for v in mouth.data.vertices],
       [{'Jaw':1}]*len(mouth.data.vertices))
 lip=tube('Lower lip',[(0,y,z,w,h) for y,z,w,h in [
-    (-.537,.61,.021,.004),(-.518,.606,.04,.006),(-.471,.61,.045,.007),
+    (-.548,.600,.021,.0045),(-.529,.598,.033,.006),(-.471,.609,.046,.007),
     (-.438,.621,.048,.007),(-.413,.638,.052,.008),(-.401,.647,.047,.005)]],'y')
 fixed(smooth(lip,2),'Jaw',V((.057,.037,.042)),wet)
-tongue=tube('Tongue',[(0,-.535,.588,.011,.005),(0,-.541,.596,.026,.011),
-    (0,-.537,.613,.027,.015),(0,-.515,.629,.031,.032),(0,-.49,.63,.029,.033)])
+# Lower dental arch sits inside the lip. The gum line follows the moving jaw.
+enamel=V((.46,.399,.339))
+gum=V((.145,.045,.049))
+for s in (-1,1):
+    for j in range(3):
+        x=(.0035+j*.0068)*s
+        y=-.541+.005*(x/.02)**2
+        fixed(egg('Incisor',(x,y,.605+.0008*j+.0006*sin(j*4+s)),(.0036,.0036,.0043)),'Jaw',enamel)
+    canine=tube('Canine',[(s*x,y,z,w,d) for x,y,z,w,d in [
+        (.022,-.533,.601,.004,.005),(.023,-.535,.608,.0042,.005),
+        (.025,-.533,.615,.0032,.004),(.027,-.531,.620,.001,.001)]])
+    fixed(smooth(canine,2),'Jaw',enamel)
+    fixed(egg('Gingiva',(s*.011,-.539,.602),(.014,.006,.0045)),'Jaw',gum,wet)
+    fixed(egg('Gingiva',(s*.024,-.528,.605),(.006,.012,.006)),'Jaw',gum,wet)
+fixed(egg('Tongue base',(0,-.523,.615),(.020,.012,.008)),'Jaw',V((.17,.046,.062)),matte)
+tongue=tube('Tongue',[(0,-.555,.588,.011,.005),(0,-.556,.596,.026,.011),
+    (0,-.551,.613,.027,.015),(0,-.515,.629,.031,.032),(0,-.49,.63,.029,.033)])
 smooth(tongue,2)
 for v in tongue.data.vertices:
     v.co.y+=.0028*exp(-(v.co.x/.003)**2)
-paint(tongue,[V((.76,.36,.424))*(.82+.16*fade(abs(v.co.x)/.006)) for v in tongue.data.vertices],
+paint(tongue,[V((.65,.30,.37))*(.82+.16*fade(abs(v.co.x)/.006)) for v in tongue.data.vertices],
       [{'Jaw':1}]*len(tongue.data.vertices))
 # A curved cross-section along the tail centreline.
 points=[]; polygons=[]
@@ -556,6 +585,12 @@ indices=np.empty(len(fur.data.loops),dtype=np.int32)
 fur.data.loops.foreach_get('vertex_index',indices)
 uv=fur.data.uv_layers.new(name='Fibres')
 uv.data.foreach_set('uv',coords[indices].ravel())
+# Bind coordinates for seamless fur detail across the solid coat and its locks.
+# A negative sentinel leaves the original plume shading untouched.
+grain=np.array([(x+.5-.56*y,z) if not any(k.startswith('Tail') for k in w)
+                else (-1,0) for (x,y,z),w in zip(strands,skin)],dtype=np.float32)
+grain_uv=fur.data.uv_layers.new(name='FurDetail')
+grain_uv.data.foreach_set('uv',grain[indices].ravel())
 fur.data.update()
 # Store bind-space coordinates in metre units, independent of pose.
 # This keeps the projection attached to each moving surface as it deforms.

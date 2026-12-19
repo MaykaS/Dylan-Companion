@@ -60,7 +60,10 @@ func _process_modification() -> void:
 	if jaw >= 0 and closure>0:
 		var rest_jaw := rig.get_bone_rest(jaw)
 		var closed := rest_jaw.basis.get_rotation_quaternion()*Quaternion(Vector3.RIGHT,lerpf(-.155,-.26,sleep))
-		rig.set_bone_pose_rotation(jaw,rig.get_bone_pose_rotation(jaw).slerp(closed,closure))
+		var jaw_pose := rig.get_bone_pose_rotation(jaw).slerp(closed,closure)
+		# A small opening for the attentive smile, fading into pant or rest.
+		var opening := .079*smoothstep(.0,.25,closure)*(1.-smoothstep(.25,.75,closure))
+		rig.set_bone_pose_rotation(jaw,jaw_pose*Quaternion(Vector3.RIGHT,opening))
 	for i in 2:
 		limb("Front"+str(i),shoulders,i,true,bank)
 		limb("Rear"+str(i),hips,i,false,bank)

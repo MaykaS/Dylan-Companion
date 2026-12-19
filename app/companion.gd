@@ -1,5 +1,6 @@
 extends Node3D
 
+const SMILE := .25
 const MODEL = preload("res://model.tscn")
 const Gaze = preload("res://gaze.gd")
 enum Mood { REST, WATCH, PET }
@@ -13,6 +14,7 @@ var gaze := Gaze.new()
 var target := Vector2.ZERO
 var elapsed := 0.0
 var scratching := false
+var panting_tongue: MeshInstance3D
 var mouth_details: Array[MeshInstance3D] = []
 var last_rub := -10.0
 var settled := false
@@ -52,7 +54,10 @@ func _ready() -> void:
 			part.material_override = surfaces[2]
 		elif part.name == "Guard hairs":
 			part.material_override = fibres
-		if part.name.begins_with("Tongue") or part.name.begins_with("Canine"):
+		if part.name == "Tongue":
+			panting_tongue = part
+		elif (part.name.begins_with("Tongue base") or part.name.begins_with("Canine")
+				or part.name.begins_with("Incisor") or part.name.begins_with("Gingiva")):
 			mouth_details.append(part)
 	set_expression(1.0)
 	print("Clips ", player.get_animation_list(), " bones ", skeleton.get_bone_count())
@@ -61,8 +66,11 @@ func _ready() -> void:
 
 func set_expression(relaxed: float) -> void:
 	gaze.relaxed_jaw = relaxed
+	var closure := maxf(gaze.sleep,relaxed)
+	if panting_tongue:
+		panting_tongue.visible = closure < .12
 	for part in mouth_details:
-		part.visible = maxf(gaze.sleep,relaxed)<.35
+		part.visible = closure < .55
 
 func command(id: int) -> void:
 	posture = id as Pose
@@ -113,7 +121,10 @@ func _process(delta: float) -> void:
 	gaze.sleep = move_toward(gaze.sleep,1.0 if sleeping and gaze.low>.93 and gaze.roll<.01 else 0.0,delta*1.8)
 	# Relax the jaw when standing quietly. Leave the existing resting poses intact.
 	var calm := posture==Pose.STAND and state!=Mood.PET and gaze.stride<.05
-	set_expression(lerpf(gaze.relaxed_jaw,1.0 if calm else 0.0,response))
+	var expression := 1.0 if calm else 0.0
+	if calm and state == Mood.WATCH:
+		expression = SMILE
+	set_expression(lerpf(gaze.relaxed_jaw,expression,response))
 	var upright := gaze.roll+gaze.curl+gaze.sleep<.01
 	gaze.low = move_toward(gaze.low,1.0 if wants_low or not upright else 0.0,delta*1.35)
 	gaze.sit = move_toward(gaze.sit,1.0-gaze.low if posture==Pose.SIT and upright else 0.0,delta*1.35)

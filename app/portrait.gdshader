@@ -1,5 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled;
+#include "res://fur.gdshaderinc"
+
 uniform sampler2D markings : source_color, filter_linear_mipmap, repeat_disable;
 uniform int region = 0;
 
@@ -32,19 +34,22 @@ void fragment() {
 		// the adjacent short fur instead of stretching the nose over it.
 		float occlusion=length((p-vec2(184.,257.))/vec2(78.,66.));
 		float fill=1.-smoothstep(1.0,1.17,occlusion);
-		dye=mix(dye,base*.77,fill);
+		// Soften the seam between the nose leather and short white hair.
+		float edge = length(vec2(x/.036,(z-.675)/.029));
+		float shadow = (1.-smoothstep(.88,1.34,edge))*smoothstep(.53,.564,depth);
+		dye=mix(dye,base*(.85-.21*shadow),fill);
 		// Transition into the dark short fur along the lips.
 		float lip = smoothstep(.49,.55,depth)*(1.-smoothstep(.617,.656,z));
-		dye *= 1.-.75*lip;
+		dye *= 1.-.55*lip;
 		amount = max(amount,lip);
 		amount*=.91;
 	} else if (region == 1) {
-		vec2 p = vec2(82.+x*1980.,72.+(.674-z)*2150.);
+		vec2 p = vec2(82.+x*2150.,72.+(.674-z)*2340.);
 		dye = swatch(clamp(p,vec2(2.),vec2(161.,141.))+vec2(0,360));
-		dye *= .78;
+		dye *= .72;
 		amount = .95*smoothstep(.565,.586,depth);
 		ROUGHNESS = .54;
-		SPECULAR = .23;
+		SPECULAR = .14;
 	} else if (region == 2) {
 		float down=clamp((.765-z)/.163,0.,1.);
 		float across = clamp(.5+(abs(x)-.137)*7.+(depth-.355)*5.,0.,1.);
@@ -58,5 +63,9 @@ void fragment() {
 		amount = .83;
 		SPECULAR = .05;
 	}
-	ALBEDO = mix(base,dye,amount);
+	// Cross the two directions to avoid bands on rounded wrists.
+	float relief = .5*(coat_light(vec2(UV.x+.56*depth,z))+
+		coat_light(vec2(depth-.65*UV.x,z)));
+	float undercoat = region == 0 ? smoothstep(.04,.13,z)*(1.-smoothstep(.58,.71,z)) : 0.;
+	ALBEDO = mix(base,dye,amount)*mix(1.,relief,undercoat);
 }

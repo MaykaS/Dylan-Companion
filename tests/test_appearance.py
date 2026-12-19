@@ -58,8 +58,22 @@ class Appearance(unittest.TestCase):
         self.assertEqual(struct.unpack_from(">II", atlas, 16), (512, 512))
         self.assertFalse(self.doc.get("images"))
 
+    def test_dental_arch(self):
+        joints = self.doc["skins"][0]["joints"]
+        for prefix, count in [("Incisor", 6), ("Canine", 2), ("Gingiva", 4), ("Tongue", 2)]:
+            parts = [m for n, m in self.meshes.items() if n.startswith(prefix)]
+            self.assertEqual(len(parts), count, prefix)
+            for part in parts:
+                ids = part["attributes"]["JOINTS_0"]
+                width = {5121: 1, 5123: 2}[self.doc["accessors"][ids]["componentType"]]
+                bones = {int.from_bytes(b[:width], "little") for b in self.attribute(ids, 4*width)}
+                self.assertEqual({self.doc["nodes"][joints[b]]["name"] for b in bones}, {"Jaw"})
+
     def test_material_inputs(self):
         self.assertIn("TEXCOORD_0", self.meshes["Guard hairs"]["attributes"])
+        uv = self.meshes["Guard hairs"]["attributes"]["TEXCOORD_1"]
+        # A negative X exempts only the approved plume from the coat shader.
+        self.assertEqual(sum(struct.unpack_from("<f", v)[0] < 0 for v in self.attribute(uv, 8)), 37086)
         eyes = [m for n, m in self.meshes.items() if n.startswith("Brown eye")]
         self.assertEqual(len(eyes), 2)
         for eye in eyes:

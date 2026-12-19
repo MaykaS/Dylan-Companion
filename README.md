@@ -10,11 +10,11 @@ Dylan is a Great Pyrenees with a white ruff, warm tan saddle and dark ear tips. 
 | --- | --- | --- |
 | ![Front](docs/appearance/front.png) | ![Profile](docs/appearance/profile.png) | ![Face](docs/appearance/portrait.png) |
 
-[Front portrait](docs/appearance/reference.png) | [Legs and paws](docs/appearance/legs.png) · [Opposite side](docs/appearance/other-side.png) · [Open-mouth expression](docs/appearance/panting.png) · [Render notes](MODEL.md#phase-2-appearance-review)
+[Smile](docs/appearance/reference.png) | [Standing](docs/appearance/standing.png) | [Legs and paws](docs/appearance/legs.png) · [Opposite side](docs/appearance/other-side.png) · [Open-mouth expression](docs/appearance/panting.png) · [Render notes](MODEL.md#phase-2-appearance-review)
 
 [Delivery plan](docs/PLAN.md) · [Model pipeline](MODEL.md) · [Report a bug](../../issues/new/choose)
 
-**Character study · awaiting likeness review.** The new Blender sculpt and 30-bone rig were built from 15 private reference views. The larger folded ears, lower crown and narrower eyes follow the outdoor portrait. Godot maps details from that photo onto the moving face using a small texture atlas. The original photos stay private. Proportions and colors are estimated. Poses and gait are procedural interpretations pending video comparison. Fine fur, joint deformation and facial fidelity still need work before photorealistic approval.
+**Character study · awaiting likeness review.** The new Blender sculpt and 30-bone rig were built from 15 private reference views. The standing model smiles when watching the pointer, pants during walks and relaxes his jaw at rest. The muzzle, folded ears and eyes follow the outdoor portrait. The ruff and legs use layers of finer fur over the shaped coat. Godot maps details from that photo onto the moving face using a small texture atlas. The original photos stay private. Proportions and colors are estimated. Poses and gait are procedural interpretations pending video comparison. Fine fur, joint deformation and facial fidelity still need work before photorealistic approval.
 
 ## Run after setup
 

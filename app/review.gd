@@ -30,14 +30,24 @@ func render() -> void:
 		["other-side",-1.28,-.37,0.0],
 		["panting",.85,.47,.03],
 		["legs",.66,0.0,0.0],
+		["standing",.35,.755,.14],
 		["reference",.0,0.0,.10],
 		["portrait",.37,.13,0.0]]:
-		model.set_expression(0.0 if shot[0]=="panting" else (.38 if shot[0]=="reference" else 1.0))
+		var relaxed := 1.0
+		if shot[0] in ["panting","standing"]:
+			relaxed = 0.0
+		elif shot[0] in ["reference","three-quarter","portrait"]:
+			relaxed = Companion.SMILE
+		model.set_expression(relaxed)
 		var angle: float = shot[1]
 		var close: bool = shot[0]=="portrait"
 		var center := Vector3(0,.668,.366) if close else Vector3(0,.407,.042)
 		camera.fov = 12 if close else 24
 		camera.position = center+Vector3(sin(angle),.05 if close else .105,cos(angle))*(1.93 if close else 2.65)
+		if shot[0]=="standing":
+			center = Vector3(0,.39,.11)
+			camera.fov = 41
+			camera.position = center+Vector3(.47,.255,1.445)
 		if shot[0]=="legs":
 			center = Vector3(0,.144,.183)
 			camera.fov = 15
