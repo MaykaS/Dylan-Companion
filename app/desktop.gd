@@ -3,6 +3,8 @@ extends Node3D
 const Companion = preload("res://companion.gd")
 const Studio = preload("res://studio.gd")
 const WorkControls = preload("res://work_controls.gd")
+const Battery = preload("res://battery.gd")
+var battery := Battery.new()
 var work := WorkControls.new()
 var in_meeting := false
 const FILE = "user://overlay.cfg"
@@ -52,6 +54,8 @@ func _ready() -> void:
 	add_child(studio)
 	add_child(dog)
 	add_child(work)
+	add_child(battery)
+	battery.enabled = battery_available() and prefs.get_value("work","battery",true)
 	work.changed.connect(sync_work)
 	work.status_changed.connect(func(value: String): icon.tooltip = value)
 	actions.name = "Actions"
@@ -80,6 +84,9 @@ func place() -> void:
 	win.size = Vector2i(Vector2(400,340)*factor)
 	win.position = area.end - win.size - Vector2i(12,4)
 
+func battery_available() -> bool:
+	return FileAccess.file_exists(Battery.PROBE)
+
 func rebuild() -> void:
 	actions.clear()
 	for id in Companion.COMMANDS.size():
@@ -88,6 +95,9 @@ func rebuild() -> void:
 	work.add_controls(actions,false)
 	menu.clear()
 	work.add_controls(menu,true)
+	menu.add_check_item("Battery icons",11)
+	menu.set_item_checked(menu.item_count-1,battery.enabled)
+	menu.set_item_disabled(menu.item_count-1,not battery_available())
 	menu.add_separator()
 	menu.add_item("Resume" if paused else "Pause", 0)
 	menu.add_check_item("Always on top",1)
@@ -176,6 +186,9 @@ func select(id: int) -> void:
 				dog.command(0)
 				place()
 				patrol.request(false)
+		11:
+			battery.enabled = not battery.enabled
+			prefs.set_value("work","battery",battery.enabled)
 		10:
 			dog.habits.manual_quiet = not dog.habits.manual_quiet
 			if dog.habits.manual_quiet:
@@ -201,6 +214,16 @@ func _exit_tree() -> void:
 	if not testing:
 		dog.habits.save_memory()
 
+func power_cue(cue: int) -> void:
+	battery.display(cue)
+	# A battery cue must never wake Dylan, cancel a pose or move the overlay.
+	if work.session.calm or dog.habits.quiet or dog.settled or patrol.remaining>0:
+		return
+	if cue<=Battery.Cue.CRITICAL:
+		dog.paw_time = 1.1
+	elif not dog.personality.night:
+		dog.habits.welcome = 3.
+
 func observe_activity(delta: float, moved: bool) -> void:
 	check_time -= delta
 	if check_time<=0.:
@@ -214,6 +237,10 @@ func _process(delta: float) -> void:
 	var win := get_window()
 	var mouse := DisplayServer.mouse_get_position()
 	work.tick(dog.habits.still<90.,paused)
+	if not testing:
+		var cue := battery.tick(delta,paused or in_meeting or work.visible or dragging)
+		if cue!=Battery.Cue.NONE:
+			power_cue(cue)
 	if in_meeting:
 		win.mouse_passthrough = true
 		return
@@ -255,7 +282,8 @@ func _process(delta: float) -> void:
 	var hit := false
 	if Rect2i(Vector2i.ZERO,win.size).has_point(local):
 		var frame := win.get_texture().get_image()
-		if work.visible and work.get_rect().has_point(Vector2(local)):
+		if (work.visible and work.get_rect().has_point(Vector2(local))) or (
+				battery.visible and battery.get_global_rect().has_point(Vector2(local))):
 			frame = null
 		if frame and Rect2i(Vector2i.ZERO,frame.get_size()).has_point(local):
 			hit = solid(frame,local)
@@ -424,6 +452,12 @@ func check_work() -> void:
 	menu.id_pressed.emit(WorkControls.Item.SKIP)
 	await get_tree().process_frame
 	assert(not work.session.calm and not work.visible)
+	power_cue(Battery.Cue.LOW)
+	await get_tree().create_timer(.54).timeout
+	assert(battery.visible and dog.gaze.nudge>.8)
+	await RenderingServer.frame_post_draw
+	get_window().get_texture().get_image().save_png(ProjectSettings.globalize_path("res://../.tools/low-power.png"))
+	battery.tick(.1,true)
 	print("PASS work controls")
 
 func check_movement() -> void:

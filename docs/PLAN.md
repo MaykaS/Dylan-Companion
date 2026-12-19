@@ -18,6 +18,7 @@
 | 3B · Movement and personality | In review | Four-beat walk, diagonal run, stepped turns, waking stretch and weighted activities. Validate against footage, refine eye tracking and tune paw contact. Quality gate includes planted paws and consistent scale through transitions. |
 | 3C · Individual habits | In review | Verify rump presentation, belly requests, dreams, yawning, shaking, quiet guard behavior, greetings and learned preferences. See [decision rules](../README.md#how-he-decides). |
 | 4A · Focus and quiet mode | In review | [Focus timers and breaks](../README.md#phase-4a--working-with-dylan), manual meeting silence and optional local detection. Verify real calls, screen sharing and full-screen apps on target devices. |
+| 4A.1 · Battery awareness | In review | Wordless power cues with a paw gesture. Verify threshold suppression and AC reset. |
 | 4B · Play and desktop | Planned | Give paw, high-five, chase and recall. Detect window borders for safe perching, sitting and walking. Playful window nudges require opt-in. Add short speech bubbles and reactions to productivity events. |
 | 5 · Optional integrations | Planned | Configurable application controls, task management, conversation, natural-language commands and optional voice. Core companion must remain usable offline with integrations disabled. |
 

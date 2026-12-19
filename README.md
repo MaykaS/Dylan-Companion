@@ -4,6 +4,22 @@
 
 Dylan is a Great Pyrenees with a white ruff, warm tan saddle and dark ear tips. He takes short walks above the Windows taskbar and settles down between walks. He can curl up like a croissant, sleep stretched out, or raise a front and back leg for belly rubs. Everything runs locally.
 
+### Battery icons
+
+![Simulated low charge with a raised paw](docs/low-power.png)
+
+The tray's **Battery icons** toggle is on by default when the Windows helper is available. Dylan checks charge and AC power locally every 15 seconds. On a desktop with no reported battery, nothing appears.
+
+| Power change | Silent bubble |
+| --- | --- |
+| Below 20% on battery | Low battery and coffee cup |
+| Below 10% | Low battery and plug |
+| Below 5% | Low battery and red exclamation mark |
+| Charger connected | Green battery and plug |
+| Reaches 100% on AC | Green battery and check mark |
+
+When standing freely, Dylan also raises a paw for low charge. Focus and quiet work get icons only. Meetings, pause, dragging and active timer banners suppress cues. Dylan checks again afterwards. The deepest warning appears once per discharge during a session. Reconnecting resets the warnings. Battery cues never start a break, change his simulated energy or replace Windows alerts.
+
 ### Phase 4A · Working with Dylan
 
 Right-click Dylan or the tray paw to start a timer. Hover over the paw to check time remaining. Drag Dylan to keep him beside your work. The **Always on top** setting controls whether he stays above other windows.
@@ -45,7 +61,7 @@ Right-click for **Sniff around**, **Settle nearby**, **Shake off** or **Yawn**. 
 * A nap begins with a yawn. The first dream twitch comes after about 18 seconds asleep and others follow every 22–46 seconds. Stubbornness gives a default 42% chance of lingering for 25 extra seconds once per automatic nap. He yawns and stretches on waking. An ordinary automatic lie-down can end with a shake.
 * After ten minutes of mouse activity without a 90-second pause, he favors a guard sit at the next free opportunity. Automatic choices are limited to sitting, lying down and sleeping until the mouse has been still for 90 seconds. Use the tray option **Quiet while working** to hold that restriction while reading or typing. Direct commands still work.
 * After five minutes of mouse stillness, movement triggers a brief welcome wag when awake outside manual quiet mode. From 10 PM to 7 AM local time he gets sleepy faster and uses the same restful choices.
-* Battery, charging state, keystrokes, apps, calendar and work hours are not inputs. Mouse movement is an imperfect activity estimate. Only three petting counts persist in %APPDATA%\Godot\app_userdata\Dylan Preview\favorites.cfg. They influence leaning, belly requests and rump presentation. Quit and remove that file to reset those counts. No cursor history is saved.
+* His personality is independent of battery state. The separate battery helper reads charge and AC status only. Mouse movement is an imperfect activity estimate. Only three petting counts persist in %APPDATA%\Godot\app_userdata\Dylan Preview\favorites.cfg. They influence leaning, belly requests and rump presentation. Quit and remove that file to reset those counts. No cursor history is saved.
 
 ### Phase 3B movement and personality
 
@@ -102,7 +118,7 @@ Clone this repository or extract its ZIP first. Use a desktop session with OpenG
 & '.\Start Dylan.cmd'
 ```
 
-Setup builds the optional local detection helper from tools/QuietProbe.cs when the Windows .NET Framework C# compiler is present. Without the helper, manual meeting mode and all timers still work. Setup downloads and checks the pinned Godot 4.5.1 archive when absent, then imports app/. Alternatively open app/project.godot with Godot 4.5.1, allow imports to finish and press F6 on main.tscn or F5. Run setup again after changing assets. Only app/ is the game project. Keep img/, tools/ and .tools/ out of any distributed build. The private photos are excluded by .gitignore. This source launcher requires Godot. For distribution install matching export templates and create a Windows Desktop x86_64 release preset in the editor, including Godot and third-party notices.
+Setup builds the optional helpers from tools/QuietProbe.cs and tools/BatteryProbe.cs when the Windows .NET Framework C# compiler is present. Without the helper, manual meeting mode and all timers still work. Setup downloads and checks the pinned Godot 4.5.1 archive when absent, then imports app/. Alternatively open app/project.godot with Godot 4.5.1, allow imports to finish and press F6 on main.tscn or F5. Run setup again after changing assets. Only app/ is the game project. Keep img/, tools/ and .tools/ out of any distributed build. The private photos are excluded by .gitignore. This source launcher requires Godot. For distribution install matching export templates and create a Windows Desktop x86_64 release preset in the editor, including Godot and third-party notices.
 
 ## Design
 

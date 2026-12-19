@@ -25,6 +25,7 @@ var elapsed := 0.0
 var scratching := false
 var panting_tongue: MeshInstance3D
 var mouth_details: Array[MeshInstance3D] = []
+var paw_time := 0.
 var last_rub := -10.0
 var settled := false
 var idle_time := 0.0
@@ -93,6 +94,7 @@ func command(id: int) -> void:
 	auto_wake = 0
 	idle_time = 0
 	next_rest = randf_range(55,105)
+	paw_time = 0.
 	last_rub = -10.0
 
 func routine(delta: float) -> int:
@@ -176,6 +178,8 @@ func react(delta: float, focus: Vector2, response: float, belly: bool) -> void:
 	var since := elapsed-last_rub
 	# One gentle reach after strokes stop. A new stroke eases the paw back.
 	var request := sin(PI*clampf((since-1.18)/.88,0,1)) if belly or scratching or posture==Pose.STAND else 0.0
+	paw_time = maxf(0.,paw_time-delta)
+	request = maxf(request,habits.pulse(paw_time,1.1))
 	gaze.nudge = move_toward(gaze.nudge,request,delta*4.8)
 	gaze.scratch = lerpf(gaze.scratch,1 if state==Mood.PET and scratching else 0,response)
 	var engaged := state==Mood.PET
